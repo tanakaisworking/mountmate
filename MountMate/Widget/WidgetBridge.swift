@@ -46,17 +46,23 @@ final class WidgetBridge {
   }
 
   private func publish() {
+    // Not read yet: keep the last snapshot instead of an empty one.
+    guard let disks = DriveManager.shared.physicalDisks else { return }
     let network = NetworkMountManager.shared
     let snapshot = WidgetSnapshotRules.snapshot(
-      disks: DriveManager.shared.physicalDisks ?? [],
+      disks: disks,
       unverifiedDiskIDs: DriveManager.shared.unverifiedDiskIDs,
       pinnedIDs: PersistenceManager.shared.pinnedVolumeIDs,
       shares: WidgetSnapshotRules.ShareState(
         saved: PersistenceManager.shared.networkShares, manual: network.manuallyConnectedShares,
         mountedIDs: network.mountedShareIDs, usage: network.usageByShareID,
-        readOnlyIDs: network.readOnlyShareIDs),
+        readOnlyIDs: network.readOnlyShareIDs, mountPoints: network.mountPointsByShareID),
       threshold: LowSpaceRules.threshold())
-    guard snapshot != lastSnapshot, let url = WidgetStore.snapshotURL else { return }
+    guard snapshot != lastSnapshot else { return }
+    guard let url = WidgetStore.snapshotURL else {
+      WidgetStore.log.error("No App Group container: check the application-groups entitlement.")
+      return
+    }
     do {
       try FileManager.default.createDirectory(
         at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -69,10 +75,16 @@ final class WidgetBridge {
     }
   }
 
+  /// One after another, oldest first: an Unmount then an Eject of the same
+  /// disk must not race.
   private func runPendingRequests() {
     guard let folder = WidgetStore.requestsURL else { return }
-    for request in WidgetStore.takeRequests(from: folder, now: Date()) {
-      Task { @MainActor in await WidgetActionRunner.run(request) }
+    let requests = WidgetStore.takeRequests(from: folder, now: Date())
+    guard !requests.isEmpty else { return }
+    Task { @MainActor in
+      for request in requests {
+        await WidgetActionRunner.run(request)
+      }
     }
   }
 }

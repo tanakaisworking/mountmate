@@ -26,6 +26,8 @@ The disk list is built by `DiskListParser` (`MountMate/Managers/DiskListParser.s
 
 Network shares are read from the kernel mount table by `MountTable` (`MountMate/Utilities/MountTable.swift`, `getfsstat` with `MNT_NOWAIT`: no process, never waits on a server). `MountedNetworkShare` (`MountMate/Models/`) is one SMB/NFS/AFP/WebDAV entry and knows which saved share it is; `NetworkMountManager.importedShare(from:)` turns a share connected in Finder into an importable `NetworkShare`, and the NetFS error texts live in `MountMate/Utilities/NetFSErrorMessages.swift`. Tests: `MountTableTests` and `NetworkShareParsingTests`.
 
+The desktop widget is the `MountMateWidget` extension (macOS 14+, sandboxed). It never reads a disk or a server: the app writes what it shows to `widget-snapshot.json` in the App Group container (`WidgetBridge`, built by the pure `WidgetSnapshotRules` from the same rules as Shortcuts) and reloads it with WidgetCenter. A widget button (`WidgetActionIntent`, `Shared/`) writes a request file to `WidgetRequests/` and posts a Darwin notification; the app runs it through `IntentActions` (`WidgetActionRunner`). Requests older than 60 s are dropped. Tests: `WidgetSnapshotRulesTests`.
+
 CI runs both on every pull request and push to `main`; the style check is strict. See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions.
 
 ## Releasing

@@ -15,6 +15,7 @@ enum WidgetSnapshotRules {
     var mountedIDs: Set<UUID>
     var usage: [UUID: ShareUsage]
     var readOnlyIDs: Set<UUID>
+    var mountPoints: [UUID: String]
   }
 
   static func snapshot(
@@ -68,7 +69,9 @@ enum WidgetSnapshotRules {
     }
   }
 
-  /// Saved shares in their saved order, then shares connected in Finder.
+  /// Saved shares in their saved order, then shares connected in Finder. A
+  /// saved share is addressed by its ID; a Finder share by its mount point,
+  /// because its ID is made up again at every launch.
   static func shareItems(_ state: ShareState, threshold: Double?) -> [WidgetItem] {
     let savedIDs = Set(state.saved.map(\.id))
     let manual = state.manual.filter { !savedIDs.contains($0.id) }
@@ -76,8 +79,11 @@ enum WidgetSnapshotRules {
       let isMounted = state.mountedIDs.contains(share.id) || !savedIDs.contains(share.id)
       let usage = isMounted ? state.usage[share.id].flatMap { $0.totalBytes > 0 ? $0 : nil } : nil
       let isReadOnly = share.readOnly || state.readOnlyIDs.contains(share.id)
+      let target =
+        savedIDs.contains(share.id)
+        ? share.id.uuidString : state.mountPoints[share.id] ?? share.id.uuidString
       return WidgetItem(
-        kind: .share, target: share.id.uuidString, name: share.name, isMounted: isMounted,
+        kind: .share, target: target, name: share.name, isMounted: isMounted,
         usedFraction: usage?.percentage,
         freeText: usage.map { ShareUsage.formatted($0.freeBytes) },
         isAlmostFull: usage.flatMap {

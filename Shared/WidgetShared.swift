@@ -141,9 +141,12 @@ struct WidgetActionIntent: AppIntent {
 
   func perform() async throws -> some IntentResult {
     guard let kind = WidgetItem.Kind(rawValue: kind),
-      let action = WidgetRequest.Action(rawValue: action),
-      let folder = WidgetStore.requestsURL
+      let action = WidgetRequest.Action(rawValue: action)
     else { return .result() }
+    guard let folder = WidgetStore.requestsURL else {
+      WidgetStore.log.error("No App Group container: check the application-groups entitlement.")
+      return .result()
+    }
     let request = WidgetRequest(kind: kind, target: target, action: action, createdAt: Date())
     try WidgetStore.write(request, to: folder)
     WidgetStore.log.info(

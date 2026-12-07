@@ -108,7 +108,7 @@ final class WidgetSnapshotRulesTests: XCTestCase {
           nas.id: ShareUsage(totalBytes: 100_000_000_000, freeBytes: 5_000_000_000),
           backup.id: ShareUsage(totalBytes: 100, freeBytes: 1),
         ],
-        readOnlyIDs: []),
+        readOnlyIDs: [], mountPoints: [nas.id: "/Volumes/data", finder.id: "/Volumes/x"]),
       threshold: 0.9)
     XCTAssertEqual(items.map(\.name), ["NAS", "Backup", "Finder"])
     XCTAssertEqual(items.map(\.isMounted), [true, false, true])
@@ -116,7 +116,8 @@ final class WidgetSnapshotRulesTests: XCTestCase {
     XCTAssertTrue(items[0].isAlmostFull)
     XCTAssertNil(items[1].usedFraction)
     XCTAssertEqual(items.map(\.canEject), [false, false, false])
-    XCTAssertEqual(items[0].target, nas.id.uuidString)
+    // A Finder share's ID changes at every launch: its button names the mount point.
+    XCTAssertEqual(items.map(\.target), [nas.id.uuidString, backup.id.uuidString, "/Volumes/x"])
   }
 
   func testReadOnlyShareIsNeverAlmostFull() {
@@ -124,9 +125,43 @@ final class WidgetSnapshotRulesTests: XCTestCase {
     let items = WidgetSnapshotRules.shareItems(
       WidgetSnapshotRules.ShareState(
         saved: [share], manual: [], mountedIDs: [share.id],
-        usage: [share.id: ShareUsage(totalBytes: 100, freeBytes: 1)], readOnlyIDs: [share.id]),
+        usage: [share.id: ShareUsage(totalBytes: 100, freeBytes: 1)], readOnlyIDs: [share.id],
+        mountPoints: [:]),
       threshold: 0.9)
     XCTAssertEqual(items.map(\.isAlmostFull), [false])
+  }
+
+  /// The App Group in the code must be the one both entitlements files ask
+  /// for, with the team the project signs with; else the app and the widget
+  /// get no shared container and the widget stays empty.
+  func testAppGroupMatchesTheEntitlementsAndTheSigningTeam() throws {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent()
+    let parts = WidgetStore.appGroupID.split(separator: ".", maxSplits: 1).map(String.init)
+    let team = try XCTUnwrap(parts.first)
+    let group = try XCTUnwrap(parts.last)
+    for path in [
+      "MountMate/MountMate.entitlements", "MountMateWidget/MountMateWidget.entitlements",
+    ] {
+      let entitlements = try XCTUnwrap(
+        NSDictionary(contentsOf: root.appendingPathComponent(path)) as? [String: Any])
+      XCTAssertEqual(
+        entitlements["com.apple.security.application-groups"] as? [String],
+        ["$(TeamIdentifierPrefix)\(group)"], path)
+    }
+    let project = try String(
+      contentsOf: root.appendingPathComponent("MountMate.xcodeproj/project.pbxproj"),
+      encoding: .utf8)
+    let teams = Set(
+      Self.matches(of: #"DEVELOPMENT_TEAM = (\w+);"#, in: project))
+    XCTAssertEqual(teams, [team])
+  }
+
+  private static func matches(of pattern: String, in text: String) -> [String] {
+    guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+    return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+      Range($0.range(at: 1), in: text).map { String(text[$0]) }
+    }
   }
 
   // MARK: - Requests

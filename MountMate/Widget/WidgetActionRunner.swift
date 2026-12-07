@@ -3,7 +3,8 @@
 import Foundation
 
 /// Runs a widget button in the app, through the same steps as the Shortcuts
-/// actions (`IntentActions`). A failure shows the alert the menu shows.
+/// actions (`IntentActions`). Unmount and eject go through the menu's
+/// Time Machine check. A failure shows the alert the menu shows.
 @MainActor
 enum WidgetActionRunner {
   static func run(_ request: WidgetRequest) async {
@@ -28,8 +29,9 @@ enum WidgetActionRunner {
       switch await IntentActions.ejectPlan(reference) {
       case .failure(let message): return message
       case .run(let disk):
-        guard let error = await IntentActions.eject(disk: disk) else { return nil }
-        return IntentMessages.volumeEjectFailure(name: reference.name, reason: error)
+        // Reports its own errors, like the menu's Eject.
+        DriveManager.shared.ejectAskingAboutTimeMachine(disk)
+        return nil
       }
     case (.volume, let action):
       let mount = action == .mount
@@ -41,13 +43,22 @@ enum WidgetActionRunner {
           guard let error = await IntentActions.mount(volume: volume) else { return nil }
           return IntentMessages.shareFailure(name: volume.name, reason: error)
         }
-        guard let error = await IntentActions.unmount(volume: volume) else { return nil }
-        return IntentMessages.shareUnmountFailure(name: volume.name, reason: error)
+        DriveManager.shared.unmountAskingAboutTimeMachine(volume)
+        return nil
       }
+    case (.share, .eject):
+      // The widget offers no Eject for a share.
+      return nil
     case (.share, let action):
-      let shares =
-        PersistenceManager.shared.networkShares + NetworkMountManager.shared.manuallyConnectedShares
-      guard let share = shares.first(where: { $0.id.uuidString == request.target }) else {
+      let network = await IntentActions.refreshedNetworkManager()
+      // A share connected in Finder gets a new ID at every launch, so it is
+      // found by its mount point (see `WidgetSnapshotRules.shareItems`).
+      let share =
+        PersistenceManager.shared.networkShares.first { $0.id.uuidString == request.target }
+        ?? network.manuallyConnectedShares.first {
+          network.mountPointsByShareID[$0.id] == request.target
+        }
+      guard let share else {
         return IntentMessages.shareNotFound()
       }
       if action == .mount {
