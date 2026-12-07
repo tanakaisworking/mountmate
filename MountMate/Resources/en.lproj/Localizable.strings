@@ -718,3 +718,9 @@
 "Use HTTPS" = "Use HTTPS";
 "Plain HTTP sends the password unencrypted. Use it only on a network you trust." = "Plain HTTP sends the password unencrypted. Use it only on a network you trust.";
 "remote.php/dav/files/me" = "remote.php/dav/files/me";
+
+/* Widget */
+"%@ free" = "%@ free";
+"No drives or network shares" = "No drives or network shares";
+"Open MountMate to see your drives." = "Open MountMate to see your drives.";
+"Free space of your drives and network shares, with buttons to mount, unmount and eject them." = "Free space of your drives and network shares, with buttons to mount, unmount and eject them.";

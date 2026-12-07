@@ -34,7 +34,7 @@ final class LoggingHygieneTests: XCTestCase {
   }
 
   func testLoggerUsesTheAppBundleIdentifier() {
-    XCTAssertEqual(Log.subsystem, "com.homielab.mountmate")
+    XCTAssertEqual(Log.subsystem, "com.hibachi.mountmate")
   }
 
   func testAppSourcesDoNotUsePrint() throws {

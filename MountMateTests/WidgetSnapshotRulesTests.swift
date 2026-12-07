@@ -1,0 +1,175 @@
+//  Created by homielab.com
+
+import XCTest
+
+@testable import MountMate
+
+final class WidgetSnapshotRulesTests: XCTestCase {
+  private func volume(
+    _ uuid: String, name: String, used: Double? = 0.5, mounted: Bool = true,
+    protected: Bool = false, category: DriveCategory = .user
+  ) -> Volume {
+    Volume(
+      id: uuid, deviceIdentifier: "disk9s\(name)", diskUUID: "DISK", name: name,
+      isMounted: mounted, mountPoint: mounted ? "/Volumes/\(name)" : nil,
+      freeSpace: "12 GB", totalSize: "100 GB", usedSpace: "88 GB", usedBytes: nil,
+      fileSystemType: "apfs", usagePercentage: used, category: category,
+      isProtected: protected, snapshots: [])
+  }
+
+  private func disk(
+    _ id: String, _ volumes: [Volume], type: PhysicalDiskType = .physical
+  ) -> PhysicalDisk {
+    PhysicalDisk(
+      id: id, diskUUID: nil, connectionType: "USB", name: "Disk \(id)", totalSize: nil,
+      freeSpace: nil, usedSpace: nil, usagePercentage: nil, type: type, isRAIDSet: false,
+      partitions: volumes, containers: [], storageError: nil)
+  }
+
+  private let uuidA = "11111111-1111-1111-1111-111111111111"
+  private let uuidB = "22222222-2222-2222-2222-222222222222"
+  private let uuidC = "33333333-3333-3333-3333-333333333333"
+
+  private func volumeItems(
+    _ disks: [PhysicalDisk], pinned: [String] = [], unverified: Set<String> = []
+  ) -> [WidgetItem] {
+    WidgetSnapshotRules.volumeItems(
+      disks: disks, unverifiedDiskIDs: unverified, pinnedIDs: pinned, threshold: 0.9)
+  }
+
+  func testListsUserVolumesOfExternalDisksOnly() {
+    let items = volumeItems([
+      disk("disk2", [volume(uuidA, name: "Internal")], type: .internalDisk),
+      disk(
+        "disk4",
+        [volume(uuidB, name: "Backup"), volume(uuidC, name: "EFI", category: .system)]),
+    ])
+    XCTAssertEqual(items.map(\.name), ["Backup"])
+    XCTAssertEqual(items.first?.target, "volume-uuid:\(uuidB):Backup")
+  }
+
+  func testPinnedVolumesComeFirstInPinOrder() {
+    let items = volumeItems(
+      [
+        disk("disk4", [volume(uuidA, name: "A"), volume(uuidB, name: "B")]),
+        disk("disk5", [volume(uuidC, name: "C")]),
+      ],
+      pinned: ["DISK-\(uuidC)", "DISK-\(uuidB)"])
+    XCTAssertEqual(items.map(\.name), ["C", "B", "A"])
+  }
+
+  func testAlmostFullFollowsTheLowSpaceThreshold() {
+    let items = volumeItems([
+      disk("disk4", [volume(uuidA, name: "Full", used: 0.95), volume(uuidB, name: "Half")])
+    ])
+    XCTAssertEqual(items.map(\.isAlmostFull), [true, false])
+    XCTAssertEqual(items.first?.usedFraction, 0.95)
+    XCTAssertEqual(items.first?.freeText, "12 GB")
+  }
+
+  func testUnmountedVolumeShowsNoUsageAndCanBeMounted() throws {
+    let item = try XCTUnwrap(
+      volumeItems([disk("disk4", [volume(uuidA, name: "Off", used: 0.95, mounted: false)])]).first)
+    XCTAssertNil(item.usedFraction)
+    XCTAssertNil(item.freeText)
+    XCTAssertFalse(item.isAlmostFull)
+    XCTAssertTrue(item.canToggle)
+    XCTAssertTrue(item.canEject)
+  }
+
+  /// A protected volume cannot be unmounted, and its disk cannot be ejected.
+  func testProtectedVolumeGetsNoUnmountOrEject() {
+    let items = volumeItems([
+      disk("disk4", [volume(uuidA, name: "Keep", protected: true), volume(uuidB, name: "Other")])
+    ])
+    XCTAssertEqual(items.map(\.canToggle), [false, true])
+    XCTAssertEqual(items.map(\.canEject), [false, false])
+  }
+
+  func testDiskImagesComeAfterExternalDisksAndUnverifiedDisksAreLeftOut() {
+    let items = volumeItems(
+      [
+        disk("disk6", [volume(uuidA, name: "Image")], type: .diskImage),
+        disk("disk4", [volume(uuidB, name: "Drive")]),
+        disk("disk5", [volume(uuidC, name: "Unknown")]),
+      ], unverified: ["disk5"])
+    XCTAssertEqual(items.map(\.name), ["Drive", "Image"])
+  }
+
+  func testSharesShowUsageOnlyWhenMountedAndFinderSharesFollow() {
+    let nas = NetworkShare(name: "NAS", server: "nas.local", sharePath: "data", username: "me")
+    let backup = NetworkShare(
+      name: "Backup", server: "nas.local", sharePath: "backup", username: "me")
+    let finder = NetworkShare(name: "Finder", server: "pc.local", sharePath: "x", username: "")
+    let items = WidgetSnapshotRules.shareItems(
+      WidgetSnapshotRules.ShareState(
+        saved: [nas, backup], manual: [finder], mountedIDs: [nas.id],
+        usage: [
+          nas.id: ShareUsage(totalBytes: 100_000_000_000, freeBytes: 5_000_000_000),
+          backup.id: ShareUsage(totalBytes: 100, freeBytes: 1),
+        ],
+        readOnlyIDs: []),
+      threshold: 0.9)
+    XCTAssertEqual(items.map(\.name), ["NAS", "Backup", "Finder"])
+    XCTAssertEqual(items.map(\.isMounted), [true, false, true])
+    XCTAssertEqual(items[0].usedFraction ?? 0, 0.95, accuracy: 0.001)
+    XCTAssertTrue(items[0].isAlmostFull)
+    XCTAssertNil(items[1].usedFraction)
+    XCTAssertEqual(items.map(\.canEject), [false, false, false])
+    XCTAssertEqual(items[0].target, nas.id.uuidString)
+  }
+
+  func testReadOnlyShareIsNeverAlmostFull() {
+    let share = NetworkShare(name: "RO", server: "nas.local", sharePath: "ro", username: "me")
+    let items = WidgetSnapshotRules.shareItems(
+      WidgetSnapshotRules.ShareState(
+        saved: [share], manual: [], mountedIDs: [share.id],
+        usage: [share.id: ShareUsage(totalBytes: 100, freeBytes: 1)], readOnlyIDs: [share.id]),
+      threshold: 0.9)
+    XCTAssertEqual(items.map(\.isAlmostFull), [false])
+  }
+
+  // MARK: - Requests
+
+  private func temporaryFolder() throws -> URL {
+    let folder = FileManager.default.temporaryDirectory
+      .appendingPathComponent("WidgetRequests-\(UUID().uuidString)")
+    addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+    return folder
+  }
+
+  func testRequestsAreTakenOnceOldestFirst() throws {
+    let folder = try temporaryFolder()
+    let now = Date()
+    let first = WidgetRequest(
+      kind: .volume, target: "A", action: .unmount, createdAt: now.addingTimeInterval(-5))
+    let second = WidgetRequest(kind: .share, target: "B", action: .mount, createdAt: now)
+    try WidgetStore.write(second, to: folder)
+    try WidgetStore.write(first, to: folder)
+    XCTAssertEqual(WidgetStore.takeRequests(from: folder, now: now), [first, second])
+    XCTAssertEqual(WidgetStore.takeRequests(from: folder, now: now), [])
+  }
+
+  func testStaleRequestsAreDropped() throws {
+    let folder = try temporaryFolder()
+    let now = Date()
+    try WidgetStore.write(
+      WidgetRequest(
+        kind: .volume, target: "A", action: .eject,
+        createdAt: now.addingTimeInterval(-WidgetRequest.lifetime - 1)), to: folder)
+    try "not json".write(
+      to: folder.appendingPathComponent("broken.json"), atomically: true, encoding: .utf8)
+    XCTAssertEqual(WidgetStore.takeRequests(from: folder, now: now), [])
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
+  }
+
+  func testSnapshotRoundTripsThroughJSON() throws {
+    let folder = try temporaryFolder()
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let snapshot = WidgetSnapshot(items: volumeItems([disk("disk4", [volume(uuidA, name: "A")])]))
+    let url = folder.appendingPathComponent("snapshot.json")
+    try JSONEncoder().encode(snapshot).write(to: url)
+    XCTAssertEqual(WidgetStore.readSnapshot(from: url), snapshot)
+    XCTAssertNil(WidgetStore.readSnapshot(from: folder.appendingPathComponent("missing.json")))
+  }
+}

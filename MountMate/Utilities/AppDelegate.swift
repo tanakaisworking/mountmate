@@ -42,6 +42,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     IdleUnmountManager.shared.start()
     WakeRemountManager.shared.start()
     NetworkMountManager.shared.mountAllAutoShares()
+    WidgetBridge.shared.start()
   }
 
   // MARK: - Observers

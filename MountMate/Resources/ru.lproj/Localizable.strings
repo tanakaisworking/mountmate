@@ -718,3 +718,9 @@
 "Use HTTPS" = "Использовать HTTPS";
 "Plain HTTP sends the password unencrypted. Use it only on a network you trust." = "Обычный HTTP передаёт пароль в открытом виде. Используйте его только в доверенной сети.";
 "remote.php/dav/files/me" = "remote.php/dav/files/me";
+
+/* Widget */
+"%@ free" = "Свободно: %@";
+"No drives or network shares" = "Нет дисков и сетевых ресурсов";
+"Open MountMate to see your drives." = "Откройте MountMate, чтобы увидеть диски.";
+"Free space of your drives and network shares, with buttons to mount, unmount and eject them." = "Свободное место на дисках и сетевых ресурсах, с кнопками для монтирования, отмонтирования и извлечения.";
