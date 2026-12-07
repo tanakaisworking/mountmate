@@ -181,6 +181,30 @@ final class WidgetSnapshotRulesTests: XCTestCase {
 
   // MARK: - Requests
 
+  func testOnlyButtonsTheWidgetShowedAreRun() {
+    let mounted = WidgetItem(
+      kind: .volume, target: "A", name: "A", isMounted: true, usedFraction: 0.5, freeText: "1 GB",
+      isAlmostFull: false, canToggle: true, canEject: false)
+    let share = WidgetItem(
+      kind: .share, target: "B", name: "B", isMounted: false, usedFraction: nil, freeText: nil,
+      isAlmostFull: false, canToggle: true, canEject: false)
+    let snapshot = WidgetSnapshot(items: [mounted, share])
+    func request(_ kind: WidgetItem.Kind, _ target: String, _ action: WidgetRequest.Action)
+      -> WidgetRequest
+    {
+      WidgetRequest(kind: kind, target: target, action: action, createdAt: Date())
+    }
+    XCTAssertTrue(WidgetSnapshotRules.allows(request(.volume, "A", .unmount), in: snapshot))
+    XCTAssertTrue(WidgetSnapshotRules.allows(request(.share, "B", .mount), in: snapshot))
+    // No Eject button on that row, already mounted, unknown item, wrong kind.
+    XCTAssertFalse(WidgetSnapshotRules.allows(request(.volume, "A", .eject), in: snapshot))
+    XCTAssertFalse(WidgetSnapshotRules.allows(request(.volume, "A", .mount), in: snapshot))
+    XCTAssertFalse(WidgetSnapshotRules.allows(request(.volume, "Z", .unmount), in: snapshot))
+    XCTAssertFalse(WidgetSnapshotRules.allows(request(.share, "A", .unmount), in: snapshot))
+    XCTAssertFalse(WidgetSnapshotRules.allows(request(.share, "B", .eject), in: snapshot))
+    XCTAssertFalse(WidgetSnapshotRules.allows(request(.share, "B", .mount), in: nil))
+  }
+
   private func temporaryFolder() throws -> URL {
     let folder = FileManager.default.temporaryDirectory
       .appendingPathComponent("WidgetRequests-\(UUID().uuidString)")

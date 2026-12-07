@@ -41,6 +41,18 @@ final class WidgetBridge {
       CFNotificationCenterGetDarwinNotifyCenter(), nil,
       { _, _, _, _, _ in DispatchQueue.main.async { WidgetBridge.shared.runPendingRequests() } },
       WidgetStore.requestPosted as CFString, nil, .deliverImmediately)
+    // Free space shrinks without any mount event (a copy filling a drive),
+    // and the menu only reads it again when it opens: read it as often as
+    // the low-space check does, while a widget is on the desktop.
+    Timer.scheduledTimer(withTimeInterval: LowSpaceRules.pollInterval, repeats: true) { _ in
+      WidgetCenter.shared.getCurrentConfigurations { result in
+        guard case .success(let widgets) = result, !widgets.isEmpty else { return }
+        DispatchQueue.main.async {
+          DriveManager.shared.refreshDrives()
+          NetworkMountManager.shared.refreshMountStatus(readUsage: true)
+        }
+      }
+    }
     // Presses that launched the app.
     runPendingRequests()
   }
@@ -71,7 +83,7 @@ final class WidgetBridge {
       WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.widgetKind)
     } catch {
       WidgetStore.log.error(
-        "Could not write the widget snapshot: \(error.localizedDescription, privacy: .public)")
+        "Could not write the widget snapshot: \(error.localizedDescription, privacy: .private)")
     }
   }
 
@@ -80,7 +92,10 @@ final class WidgetBridge {
   /// right after an Unmount of the same disk can still find it busy.
   private func runPendingRequests() {
     guard let folder = WidgetStore.requestsURL else { return }
-    let requests = WidgetStore.takeRequests(from: folder, now: Date())
+    let shown = WidgetStore.readSnapshot()
+    let requests = WidgetStore.takeRequests(from: folder, now: Date()).filter {
+      WidgetSnapshotRules.allows($0, in: shown)
+    }
     guard !requests.isEmpty else { return }
     Task { @MainActor in
       for request in requests {

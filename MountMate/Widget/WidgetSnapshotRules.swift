@@ -33,6 +33,22 @@ enum WidgetSnapshotRules {
     return WidgetSnapshot(items: items.filter { seen.insert($0.id).inserted })
   }
 
+  /// Whether `request` is a button the widget showed: an item of
+  /// `snapshot` (what the widget read) with that button. Anything else in the
+  /// shared folder (a stale press, a file another process wrote) is not run.
+  static func allows(_ request: WidgetRequest, in snapshot: WidgetSnapshot?) -> Bool {
+    guard
+      let item = snapshot?.items.first(where: {
+        $0.kind == request.kind && $0.target == request.target
+      })
+    else { return false }
+    switch request.action {
+    case .mount: return item.canToggle && !item.isMounted
+    case .unmount: return item.canToggle && item.isMounted
+    case .eject: return item.canEject
+    }
+  }
+
   /// The volumes Shortcuts can act on (ordinary volumes of external disks
   /// and disk images, as in the menu), pinned ones first in pin order.
   /// Ignored volumes are already left out of `disks` by the parser.
