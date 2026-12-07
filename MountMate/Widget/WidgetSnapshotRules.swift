@@ -22,11 +22,15 @@ enum WidgetSnapshotRules {
     disks: [PhysicalDisk], unverifiedDiskIDs: Set<String>, pinnedIDs: [String],
     shares: ShareState, threshold: Double?
   ) -> WidgetSnapshot {
-    WidgetSnapshot(
-      items: volumeItems(
+    let items =
+      volumeItems(
         disks: disks, unverifiedDiskIDs: unverifiedDiskIDs, pinnedIDs: pinnedIDs,
         threshold: threshold)
-        + shareItems(shares, threshold: threshold))
+      + shareItems(shares, threshold: threshold)
+    // Two volumes without a UUID and with the same name get the same ID (and
+    // no buttons, see `VolumeIntentPlanner.match`): list the first one only.
+    var seen = Set<String>()
+    return WidgetSnapshot(items: items.filter { seen.insert($0.id).inserted })
   }
 
   /// The volumes Shortcuts can act on (ordinary volumes of external disks

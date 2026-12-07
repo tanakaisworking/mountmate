@@ -75,8 +75,9 @@ final class WidgetBridge {
     }
   }
 
-  /// One after another, oldest first: an Unmount then an Eject of the same
-  /// disk must not race.
+  /// Oldest first, each started after the previous one returned. Unmount
+  /// and Eject return once they started (as in the menu), so an Eject pressed
+  /// right after an Unmount of the same disk can still find it busy.
   private func runPendingRequests() {
     guard let folder = WidgetStore.requestsURL else { return }
     let requests = WidgetStore.takeRequests(from: folder, now: Date())

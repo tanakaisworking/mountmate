@@ -96,6 +96,21 @@ final class WidgetSnapshotRulesTests: XCTestCase {
     XCTAssertEqual(items.map(\.name), ["Drive", "Image"])
   }
 
+  /// Two cards both named "NO NAME" without a volume UUID share one ID.
+  func testSameNamedVolumesWithoutUUIDAreListedOnce() {
+    let snapshot = WidgetSnapshotRules.snapshot(
+      disks: [
+        disk("disk4", [volume("disk4s1", name: "NO NAME")]),
+        disk("disk5", [volume("disk5s1", name: "NO NAME")]),
+      ],
+      unverifiedDiskIDs: [], pinnedIDs: [],
+      shares: WidgetSnapshotRules.ShareState(
+        saved: [], manual: [], mountedIDs: [], usage: [:], readOnlyIDs: [], mountPoints: [:]),
+      threshold: 0.9)
+    XCTAssertEqual(snapshot.items.map(\.name), ["NO NAME"])
+    XCTAssertEqual(snapshot.items.first?.canToggle, false)
+  }
+
   func testSharesShowUsageOnlyWhenMountedAndFinderSharesFollow() {
     let nas = NetworkShare(name: "NAS", server: "nas.local", sharePath: "data", username: "me")
     let backup = NetworkShare(
