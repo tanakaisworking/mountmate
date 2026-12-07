@@ -718,3 +718,9 @@
 "Use HTTPS" = "Dùng HTTPS";
 "Plain HTTP sends the password unencrypted. Use it only on a network you trust." = "HTTP thường gửi mật khẩu không mã hóa. Chỉ dùng trên mạng bạn tin cậy.";
 "remote.php/dav/files/me" = "remote.php/dav/files/me";
+
+/* Widget */
+"%@ free" = "Còn trống %@";
+"No drives or network shares" = "Không có ổ đĩa hay chia sẻ mạng";
+"Open MountMate to see your drives." = "Mở MountMate để xem các ổ đĩa.";
+"Free space of your drives and network shares, with buttons to mount, unmount and eject them." = "Dung lượng trống của ổ đĩa và chia sẻ mạng, kèm nút để gắn, tháo và đẩy ra.";

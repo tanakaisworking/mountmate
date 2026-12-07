@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Lint (swift-format)
-        run: swift format lint --strict -r MountMate MountMateTests
+        run: swift format lint --strict -r MountMate MountMateTests MountMateWidget Shared
 
       # Swift packages (Sparkle) resolved once per Package.resolved.
       - uses: actions/cache@v4

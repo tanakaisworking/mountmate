@@ -718,3 +718,9 @@
 "Use HTTPS" = "使用 HTTPS";
 "Plain HTTP sends the password unencrypted. Use it only on a network you trust." = "普通 HTTP 会以明文发送密码。请仅在可信的网络中使用。";
 "remote.php/dav/files/me" = "remote.php/dav/files/me";
+
+/* Widget */
+"%@ free" = "%@ 可用";
+"No drives or network shares" = "没有磁盘或网络共享";
+"Open MountMate to see your drives." = "打开 MountMate 以查看磁盘。";
+"Free space of your drives and network shares, with buttons to mount, unmount and eject them." = "显示磁盘和网络共享的可用空间，并可挂载、卸载和推出。";

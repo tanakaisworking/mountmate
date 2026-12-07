@@ -205,12 +205,15 @@ final class LocalizationKeyParityTests: XCTestCase {
   func testEveryEnglishKeyIsUsedInSource() throws {
     let root = URL(fileURLWithPath: #filePath)
       .deletingLastPathComponent().deletingLastPathComponent()
-    let sourceRoot = root.appendingPathComponent("MountMate")
-    let enumerator = try XCTUnwrap(
-      FileManager.default.enumerator(at: sourceRoot, includingPropertiesForKeys: nil))
     var source = ""
-    for case let url as URL in enumerator where url.pathExtension == "swift" {
-      source += try String(contentsOf: url, encoding: .utf8)
+    // The widget extension reads the app's strings.
+    for folder in ["MountMate", "MountMateWidget", "Shared"] {
+      let enumerator = try XCTUnwrap(
+        FileManager.default.enumerator(
+          at: root.appendingPathComponent(folder), includingPropertiesForKeys: nil))
+      for case let url as URL in enumerator where url.pathExtension == "swift" {
+        source += try String(contentsOf: url, encoding: .utf8)
+      }
     }
     XCTAssertFalse(source.isEmpty)
 

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C0DE00000000000000000020 /* MountMateWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000001 /* MountMateWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B4B37DEB2DFE68A600A60D0D /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = B4B37DEA2DFE68A600A60D0D /* Sparkle */; };
 /* End PBXBuildFile section */
 
@@ -18,7 +19,28 @@
 			remoteGlobalIDString = B4AADB102DFE3BBC00EDAAC2;
 			remoteInfo = MountMate;
 		};
+		C0DE00000000000000000022 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B4AADB092DFE3BBC00EDAAC2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0DE00000000000000000010;
+			remoteInfo = MountMateWidget;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C0DE00000000000000000021 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C0DE00000000000000000020 /* MountMateWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		08AEB7205AA6EDFB9921422B /* DiskHeaderRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DiskHeaderRow.swift; sourceTree = "<group>"; };
@@ -43,6 +65,7 @@
 		F66A39EF0A9FEF088F90B3B2 /* InlineCustomMountPointEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InlineCustomMountPointEditor.swift; sourceTree = "<group>"; };
 		F8E4F5E75EBE2990924319D3 /* DiskAndVolumesView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DiskAndVolumesView.swift; sourceTree = "<group>"; };
 		FD2E5F58B5A592457DC57A85 /* SnapshotRowView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapshotRowView.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000001 /* MountMateWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MountMateWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -53,6 +76,20 @@
 			);
 			target = B4AADB102DFE3BBC00EDAAC2 /* MountMate */;
 		};
+		C0DE00000000000000000005 /* Exceptions for "MountMate" folder in "MountMateWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Views/Components/CircularProgressRing.swift,
+			);
+			target = C0DE00000000000000000010 /* MountMateWidget */;
+		};
+		C0DE00000000000000000003 /* Exceptions for "MountMateWidget" folder in "MountMateWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = C0DE00000000000000000010 /* MountMateWidget */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -60,6 +97,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				B4AADB3E2DFE3C2A00EDAAC2 /* Exceptions for "MountMate" folder in "MountMate" target */,
+				C0DE00000000000000000005 /* Exceptions for "MountMate" folder in "MountMateWidget" target */,
 			);
 			path = MountMate;
 			sourceTree = "<group>";
@@ -67,6 +105,19 @@
 		B4AADB502DFE3E1600EDAAC2 /* MountMateTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = MountMateTests;
+			sourceTree = "<group>";
+		};
+		C0DE00000000000000000002 /* MountMateWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C0DE00000000000000000003 /* Exceptions for "MountMateWidget" folder in "MountMateWidget" target */,
+			);
+			path = MountMateWidget;
+			sourceTree = "<group>";
+		};
+		C0DE00000000000000000004 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -81,6 +132,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B4AADB1C2DFE3BBD00EDAAC2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE00000000000000000012 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -150,6 +208,8 @@
 			children = (
 				B4AADB132DFE3BBC00EDAAC2 /* MountMate */,
 				B4AADB502DFE3E1600EDAAC2 /* MountMateTests */,
+				C0DE00000000000000000002 /* MountMateWidget */,
+				C0DE00000000000000000004 /* Shared */,
 				B4AADB4E2DFE3E1600EDAAC2 /* Frameworks */,
 				B4AADB122DFE3BBC00EDAAC2 /* Products */,
 				BE09B2FD59441EAE741BF130 /* MountMate */,
@@ -163,6 +223,7 @@
 			children = (
 				B4AADB112DFE3BBC00EDAAC2 /* MountMate.app */,
 				B4AADB1F2DFE3BBD00EDAAC2 /* MountMateTests.xctest */,
+				C0DE00000000000000000001 /* MountMateWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -204,13 +265,16 @@
 				B4AADB0D2DFE3BBC00EDAAC2 /* Sources */,
 				B4AADB0E2DFE3BBC00EDAAC2 /* Frameworks */,
 				B4AADB0F2DFE3BBC00EDAAC2 /* Resources */,
+				C0DE00000000000000000021 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C0DE00000000000000000023 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B4AADB132DFE3BBC00EDAAC2 /* MountMate */,
+				C0DE00000000000000000004 /* Shared */,
 			);
 			name = MountMate;
 			packageProductDependencies = (
@@ -241,6 +305,27 @@
 			productReference = B4AADB1F2DFE3BBD00EDAAC2 /* MountMateTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		C0DE00000000000000000010 /* MountMateWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0DE00000000000000000014 /* Build configuration list for PBXNativeTarget "MountMateWidget" */;
+			buildPhases = (
+				C0DE00000000000000000011 /* Sources */,
+				C0DE00000000000000000012 /* Frameworks */,
+				C0DE00000000000000000013 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C0DE00000000000000000002 /* MountMateWidget */,
+				C0DE00000000000000000004 /* Shared */,
+			);
+			name = MountMateWidget;
+			productName = MountMateWidget;
+			productReference = C0DE00000000000000000001 /* MountMateWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -257,6 +342,9 @@
 					B4AADB1E2DFE3BBD00EDAAC2 = {
 						CreatedOnToolsVersion = 16.4;
 						TestTargetID = B4AADB102DFE3BBC00EDAAC2;
+					};
+					C0DE00000000000000000010 = {
+						CreatedOnToolsVersion = 27.2;
 					};
 				};
 			};
@@ -285,6 +373,7 @@
 			targets = (
 				B4AADB102DFE3BBC00EDAAC2 /* MountMate */,
 				B4AADB1E2DFE3BBD00EDAAC2 /* MountMateTests */,
+				C0DE00000000000000000010 /* MountMateWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -298,6 +387,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B4AADB1D2DFE3BBD00EDAAC2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE00000000000000000013 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -321,6 +417,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0DE00000000000000000011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -328,6 +431,11 @@
 			isa = PBXTargetDependency;
 			target = B4AADB102DFE3BBC00EDAAC2 /* MountMate */;
 			targetProxy = B4AADB202DFE3BBD00EDAAC2 /* PBXContainerItemProxy */;
+		};
+		C0DE00000000000000000023 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0DE00000000000000000010 /* MountMateWidget */;
+			targetProxy = C0DE00000000000000000022 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -467,7 +575,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 50;
 				DEAD_CODE_STRIPPING = YES;
-				DEVELOPMENT_TEAM = 79LQ4MHVMG;
+				DEVELOPMENT_TEAM = TYX92DB6TA;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -482,7 +590,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 6.10;
-				PRODUCT_BUNDLE_IDENTIFIER = com.homielab.mountmate;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hibachi.mountmate;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				REGISTER_APP_GROUPS = YES;
@@ -504,7 +612,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 50;
 				DEAD_CODE_STRIPPING = YES;
-				DEVELOPMENT_TEAM = 79LQ4MHVMG;
+				DEVELOPMENT_TEAM = TYX92DB6TA;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -519,7 +627,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 6.10;
-				PRODUCT_BUNDLE_IDENTIFIER = com.homielab.mountmate;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hibachi.mountmate;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				REGISTER_APP_GROUPS = YES;
@@ -539,7 +647,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.homielab.MountMateTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hibachi.MountMateTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
@@ -557,11 +665,71 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.homielab.MountMateTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hibachi.MountMateTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MountMate.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MountMate";
+			};
+			name = Release;
+		};
+		C0DE00000000000000000015 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = MountMateWidget/MountMateWidget.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 50;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = TYX92DB6TA;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MountMateWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = MountMate;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 6.10;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hibachi.mountmate.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = targeted;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C0DE00000000000000000016 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = MountMateWidget/MountMateWidget.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 50;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = TYX92DB6TA;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MountMateWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = MountMate;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 6.10;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hibachi.mountmate.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = targeted;
+				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
 		};
@@ -591,6 +759,15 @@
 			buildConfigurations = (
 				B4AADB372DFE3BBD00EDAAC2 /* Debug */,
 				B4AADB382DFE3BBD00EDAAC2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0DE00000000000000000014 /* Build configuration list for PBXNativeTarget "MountMateWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0DE00000000000000000015 /* Debug */,
+				C0DE00000000000000000016 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

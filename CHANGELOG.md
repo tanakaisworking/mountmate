@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- A desktop widget (small, medium and large, macOS 14 or later) shows the free space of your external drives and network shares, colors almost full ones, and mounts, unmounts or ejects them with a click. MountMate runs the buttons, and opens if it is not running.
+
 ### Fixed
 
 - Import Mounted now adds shares Finder mounted from the network sidebar, and says why a share could not be added.
