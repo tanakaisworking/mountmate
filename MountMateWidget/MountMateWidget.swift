@@ -3,13 +3,6 @@
 import SwiftUI
 import WidgetKit
 
-@main
-struct MountMateWidgetBundle: WidgetBundle {
-  var body: some Widget {
-    DrivesWidget()
-  }
-}
-
 struct DrivesEntry: TimelineEntry {
   let date: Date
   /// Nil until the app has written its first snapshot.

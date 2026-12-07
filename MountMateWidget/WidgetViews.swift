@@ -8,6 +8,16 @@ struct DrivesWidgetView: View {
   @Environment(\.widgetFamily) private var family
   let entry: DrivesEntry
 
+  var body: some View {
+    DrivesListView(entry: entry, family: family)
+  }
+}
+
+/// The widget's content for one size.
+struct DrivesListView: View {
+  let entry: DrivesEntry
+  let family: WidgetFamily
+
   private var maxRows: Int {
     switch family {
     case .systemSmall: return 2
@@ -74,10 +84,12 @@ struct WidgetItemRow: View {
         Text(item.name)
           .font(.system(size: 12, weight: .semibold))
           .lineLimit(1)
+          .minimumScaleFactor(0.8)
         Text(detail)
           .font(.system(size: 10))
           .foregroundStyle(item.isAlmostFull ? Color.orange : Color.secondary)
           .lineLimit(1)
+          .minimumScaleFactor(0.8)
       }
       .accessibilityElement(children: .combine)
 
