@@ -105,18 +105,26 @@ enum WidgetStore {
   }
 
   /// Reads and deletes every request in `folder`, and returns the fresh
-  /// ones, oldest first. An unreadable file is deleted too.
+  /// ones, oldest first. An unreadable file is deleted too; what was dropped
+  /// is logged.
   static func takeRequests(from folder: URL, now: Date) -> [WidgetRequest] {
-    let files =
+    let contents =
       (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil))
       ?? []
-    let requests = files.filter { $0.pathExtension == "json" }.compactMap { file in
+    let files = contents.filter { $0.pathExtension == "json" }
+    let requests = files.compactMap { file in
       defer { try? FileManager.default.removeItem(at: file) }
       return (try? Data(contentsOf: file)).flatMap {
         try? JSONDecoder().decode(WidgetRequest.self, from: $0)
       }
     }
-    return requests.filter { $0.isFresh(now: now) }.sorted { $0.createdAt < $1.createdAt }
+    let fresh = requests.filter { $0.isFresh(now: now) }
+    if fresh.count < files.count {
+      log.info(
+        "Dropped \(files.count - fresh.count, privacy: .public) stale or unreadable widget request(s)"
+      )
+    }
+    return fresh.sorted { $0.createdAt < $1.createdAt }
   }
 }
 
@@ -158,8 +166,14 @@ struct WidgetActionIntent: AppIntent {
     // The app runs the requests left from before its launch.
     let appID = Bundle(url: WidgetStore.appURL)?.bundleIdentifier ?? ""
     if NSRunningApplication.runningApplications(withBundleIdentifier: appID).isEmpty {
-      _ = try? await NSWorkspace.shared.openApplication(
-        at: WidgetStore.appURL, configuration: NSWorkspace.OpenConfiguration())
+      do {
+        _ = try await NSWorkspace.shared.openApplication(
+          at: WidgetStore.appURL, configuration: NSWorkspace.OpenConfiguration())
+      } catch {
+        WidgetStore.log.error(
+          "Could not open MountMate for a widget button: \(error.localizedDescription, privacy: .private)"
+        )
+      }
     }
     return .result()
   }

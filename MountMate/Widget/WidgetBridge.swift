@@ -93,8 +93,12 @@ final class WidgetBridge {
   private func runPendingRequests() {
     guard let folder = WidgetStore.requestsURL else { return }
     let shown = WidgetStore.readSnapshot()
-    let requests = WidgetStore.takeRequests(from: folder, now: Date()).filter {
-      WidgetSnapshotRules.allows($0, in: shown)
+    let fresh = WidgetStore.takeRequests(from: folder, now: Date())
+    let requests = fresh.filter { WidgetSnapshotRules.allows($0, in: shown) }
+    if requests.count < fresh.count {
+      WidgetStore.log.info(
+        "Dropped \(fresh.count - requests.count, privacy: .public) widget request(s) for buttons the widget did not show"
+      )
     }
     guard !requests.isEmpty else { return }
     Task { @MainActor in
