@@ -53,13 +53,19 @@ enum WidgetActionRunner {
       let network = await IntentActions.refreshedNetworkManager()
       // A share connected in Finder gets a new ID at every launch, so it is
       // found by its mount point (see `WidgetSnapshotRules.shareItems`).
+      let saved = PersistenceManager.shared.networkShares.first {
+        $0.id.uuidString == request.target
+      }
       let share =
-        PersistenceManager.shared.networkShares.first { $0.id.uuidString == request.target }
+        saved
         ?? network.manuallyConnectedShares.first {
           network.mountPointsByShareID[$0.id] == request.target
         }
       guard let share else {
         return IntentMessages.shareNotFound()
+      }
+      if saved == nil, action == .unmount {
+        return await unmountFinderShare(named: share.name, at: request.target)
       }
       if action == .mount {
         guard let error = await IntentActions.mount(share: share) else { return nil }
@@ -68,5 +74,20 @@ enum WidgetActionRunner {
       guard let error = await IntentActions.unmount(share: share) else { return nil }
       return IntentMessages.shareUnmountFailure(name: share.name, reason: error)
     }
+  }
+
+  /// Unmounts a share connected in Finder where the widget showed it, as the
+  /// menu's Unmount for Finder shares does. Its address, made up from the
+  /// mount source, need not match the mount table (a WebDAV share at the
+  /// server's root gets the folder name as its path), so it is not looked up.
+  private static func unmountFinderShare(named name: String, at mountPoint: String) async
+    -> String?
+  {
+    let target = NetworkMountManager.ShareUnmountTarget(name: name, mountPoint: mountPoint)
+    let reasons = await Task.detached {
+      NetworkMountManager.unmountShares([target], force: false).map(\.failure.message)
+    }.value
+    NetworkMountManager.shared.refreshMountStatus()
+    return reasons.first.map { IntentMessages.shareUnmountFailure(name: name, reason: $0) }
   }
 }

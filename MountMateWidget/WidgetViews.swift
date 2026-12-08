@@ -27,54 +27,109 @@ struct DrivesListView: View {
   }
 
   var body: some View {
-    if let snapshot = entry.snapshot, !snapshot.items.isEmpty {
+    let items = entry.snapshot.map {
+      Array(WidgetDisplayRules.items(in: $0, options: entry.options).prefix(maxRows))
+    }
+    if let items, !items.isEmpty {
+      let repeatedNames = WidgetDisplayRules.repeatedNames(in: items)
       VStack(alignment: .leading, spacing: family == .systemSmall ? 10 : 6) {
-        ForEach(snapshot.items.prefix(maxRows)) { item in
-          WidgetItemRow(item: item, showsEject: family != .systemSmall)
+        ForEach(items) { item in
+          WidgetItemRow(
+            item: item, options: entry.options, isCompact: family == .systemSmall,
+            showsEject: family != .systemSmall && entry.options.showsEjectButtons,
+            showsServer: repeatedNames.contains(item.name))
         }
         Spacer(minLength: 0)
       }
     } else {
-      Text(
-        WidgetText.localized(
-          entry.snapshot == nil
-            ? "Open MountMate to see your drives." : "No drives or network shares")
-      )
-      .font(.callout)
-      .foregroundStyle(.secondary)
-      .multilineTextAlignment(.center)
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      Text(WidgetText.localized(emptyMessage))
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+  }
+
+  private var emptyMessage: String {
+    guard let snapshot = entry.snapshot else { return "Open MountMate to see your drives." }
+    return snapshot.items.isEmpty
+      ? "No drives or network shares" : "Nothing to show. Right-click to edit the widget."
   }
 }
 
 struct WidgetItemRow: View {
   let item: WidgetItem
+  let options: WidgetDisplayOptions
+  /// Small widget: the ring alone shows the usage, so the free space fits.
+  let isCompact: Bool
   let showsEject: Bool
+  /// Another listed row has the same name.
+  let showsServer: Bool
+
+  private var isAlmostFull: Bool { WidgetDisplayRules.isAlmostFull(item, options: options) }
+
+  private var alertColor: Color {
+    switch options.almostFullColor {
+    case .orange: return .orange
+    case .red: return .red
+    case .yellow: return .yellow
+    }
+  }
 
   private var usageColor: Color {
     guard let used = item.usedFraction else { return .secondary }
-    // Orange like the menu row's ring when the volume is almost full.
-    return item.isAlmostFull ? .orange : CircularProgressRing.usageColor(for: used)
+    if isAlmostFull { return alertColor }
+    // With the widget's own threshold, only that threshold colors the ring;
+    // otherwise it follows the menu's ring.
+    return options.almostFull == .appSetting
+      ? CircularProgressRing.usageColor(for: used) : .accentColor
   }
 
+  /// The values the settings turn on, "93% · 140 GB free · 2 TB · SMB".
   private var detail: String {
-    if let free = item.freeText {
-      return String(format: WidgetText.localized("%@ free"), free)
+    var parts: [String] = []
+    if item.isMounted {
+      if options.showsUsage, !isCompact, let used = item.usedFraction {
+        parts.append(used.formatted(.percent.precision(.fractionLength(0))))
+      }
+      if options.showsFreeSpace, let free = item.freeText {
+        parts.append(String(format: WidgetText.localized("%@ free"), free))
+      }
+      if options.showsTotalSize, let total = item.totalText {
+        parts.append(String(format: WidgetText.localized("%@ total"), total))
+      }
+      if options.showsType, let type = item.typeText {
+        parts.append(type)
+      }
     }
-    return WidgetText.localized(item.isMounted ? "Mounted" : "Not Mounted")
+    if parts.isEmpty {
+      parts.append(WidgetText.localized(item.isMounted ? "Mounted" : "Not Mounted"))
+    }
+    if showsServer, let server = item.serverText {
+      parts.append(server)
+    }
+    return parts.joined(separator: " · ")
+  }
+
+  private var symbol: String {
+    switch item.resolvedSource {
+    case .external: return "externaldrive"
+    case .network: return "server.rack"
+    case .startupDisk: return "internaldrive"
+    }
   }
 
   var body: some View {
     HStack(spacing: 8) {
       Group {
-        if let used = item.usedFraction {
+        if options.showsUsage, let used = item.usedFraction {
           CircularProgressRing(progress: used, color: usageColor, lineWidth: 4)
             .padding(2)
         } else {
-          Image(systemName: item.kind == .share ? "server.rack" : "externaldrive")
+          Image(systemName: symbol)
             .font(.system(size: 14))
-            .foregroundStyle(item.isMounted ? Color.accentColor : Color.secondary)
+            .foregroundStyle(
+              isAlmostFull ? alertColor : item.isMounted ? Color.accentColor : Color.secondary)
         }
       }
       .frame(width: 26, height: 26)
@@ -87,7 +142,7 @@ struct WidgetItemRow: View {
           .minimumScaleFactor(0.8)
         Text(detail)
           .font(.system(size: 10))
-          .foregroundStyle(item.isAlmostFull ? Color.orange : Color.secondary)
+          .foregroundStyle(isAlmostFull ? alertColor : Color.secondary)
           .lineLimit(1)
           .minimumScaleFactor(0.8)
       }
@@ -95,7 +150,7 @@ struct WidgetItemRow: View {
 
       Spacer(minLength: 4)
 
-      if item.canToggle {
+      if options.showsMountButtons && item.canToggle {
         actionButton(item.isMounted ? .unmount : .mount)
       }
       if showsEject && item.canEject {

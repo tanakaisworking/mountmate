@@ -10,6 +10,7 @@ struct GeneralSettingsView: View {
   var body: some View {
     Form {
       DisplaySettingsSection()
+      WidgetSettingsSection()
       PermissionsSettingsSection(status: fullDiskAccess)
       BehaviorSettingsSection()
       KeepAliveSettingsSection()

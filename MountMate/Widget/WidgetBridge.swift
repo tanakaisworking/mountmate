@@ -69,7 +69,7 @@ final class WidgetBridge {
         saved: PersistenceManager.shared.networkShares, manual: network.manuallyConnectedShares,
         mountedIDs: network.mountedShareIDs, usage: network.usageByShareID,
         readOnlyIDs: network.readOnlyShareIDs, mountPoints: network.mountPointsByShareID),
-      threshold: LowSpaceRules.threshold())
+      threshold: LowSpaceRules.threshold(), startupDisk: Self.readStartupDisk())
     guard snapshot != lastSnapshot else { return }
     guard let url = WidgetStore.snapshotURL else {
       WidgetStore.log.error("No App Group container: check the application-groups entitlement.")
@@ -85,6 +85,21 @@ final class WidgetBridge {
       WidgetStore.log.error(
         "Could not write the widget snapshot: \(error.localizedDescription, privacy: .private)")
     }
+  }
+
+  /// Name and free space of the startup disk. Local, so the read returns at
+  /// once; nil when it fails.
+  private static func readStartupDisk() -> WidgetSnapshotRules.StartupDisk? {
+    guard case .usage(let total, let free) = FileSystemUsage.read(atPath: "/", timeout: 1)
+    else { return nil }
+    let root = URL(fileURLWithPath: "/")
+    let values = try? root.resourceValues(forKeys: [
+      .volumeLocalizedNameKey, .volumeLocalizedFormatDescriptionKey,
+    ])
+    return WidgetSnapshotRules.StartupDisk(
+      name: values?.volumeLocalizedName ?? "Macintosh HD",
+      fileSystem: values?.volumeLocalizedFormatDescription,
+      usage: ShareUsage(totalBytes: total, freeBytes: free))
   }
 
   /// Oldest first, each started after the previous one returned. Unmount
