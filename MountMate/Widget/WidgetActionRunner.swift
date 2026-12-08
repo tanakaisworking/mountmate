@@ -62,7 +62,9 @@ enum WidgetActionRunner {
           network.mountPointsByShareID[$0.id] == request.target
         }
       guard let share else {
-        return IntentMessages.shareNotFound()
+        // Unmounting a share that is gone already (ejected in Finder since
+        // the widget drew it) has nothing left to do.
+        return action == .unmount ? nil : IntentMessages.shareNotFound()
       }
       if saved == nil, action == .unmount {
         return await unmountFinderShare(named: share.name, at: request.target)

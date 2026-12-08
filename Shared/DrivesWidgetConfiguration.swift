@@ -196,10 +196,12 @@ struct WidgetItemEntity: AppEntity {
   }
 
   /// A picked item that is not connected now (a drive unplugged): kept, so
-  /// it shows again when it comes back.
+  /// it shows again when it comes back. Named after the end of its ID: the
+  /// volume name, or the folder of a share connected in Finder.
   init(missingID id: String) {
     self.id = id
-    name = id
+    let end = id.split(separator: ":").last.map(String.init) ?? id
+    name = (end as NSString).lastPathComponent
     detail = nil
   }
 

@@ -90,10 +90,16 @@ final class WidgetBridge {
   }
 
   /// Name and free space of the startup disk. Local, so the read returns at
-  /// once; the last value read when it fails.
+  /// once; the last value read when it fails or shows the same, so a few
+  /// bytes written do not reload the widget.
   private func readStartupDisk() -> WidgetSnapshotRules.StartupDisk? {
     guard case .usage(let total, let free) = FileSystemUsage.read(atPath: "/", timeout: 1)
     else { return lastStartupDisk }
+    if let last = lastStartupDisk, last.usage.totalBytes == total,
+      ShareUsage.formatted(last.usage.freeBytes) == ShareUsage.formatted(free)
+    {
+      return last
+    }
     let root = URL(fileURLWithPath: "/")
     let values = try? root.resourceValues(forKeys: [
       .volumeLocalizedNameKey, .volumeLocalizedFormatDescriptionKey,

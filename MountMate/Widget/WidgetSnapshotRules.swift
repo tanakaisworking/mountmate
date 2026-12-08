@@ -27,9 +27,10 @@ enum WidgetSnapshotRules {
     var usage: ShareUsage
   }
 
-  /// The startup disk's `WidgetItem.target`. No volume reference looks like
-  /// it, so no button request can name it.
-  static let startupDiskTarget = "startup-disk"
+  /// The startup disk's `WidgetItem.target`. A volume reference is a
+  /// "volume-uuid:" identifier or a volume name, and a volume name cannot
+  /// contain ":", so no volume gets the same ID.
+  static let startupDiskTarget = "mountmate:startup-disk"
 
   static func snapshot(
     disks: [PhysicalDisk], unverifiedDiskIDs: Set<String>, pinnedIDs: [String],
