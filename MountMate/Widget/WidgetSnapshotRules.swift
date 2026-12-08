@@ -18,12 +18,27 @@ enum WidgetSnapshotRules {
     var mountPoints: [UUID: String]
   }
 
+  /// The startup disk (`/`), read by the app with statfs. Listed for its
+  /// free space only: it has no buttons.
+  struct StartupDisk: Equatable {
+    var name: String
+    /// "APFS".
+    var fileSystem: String?
+    var usage: ShareUsage
+  }
+
+  /// The startup disk's `WidgetItem.target`. A volume reference is a
+  /// "volume-uuid:" identifier or a volume name, and a volume name cannot
+  /// contain ":", so no volume gets the same ID.
+  static let startupDiskTarget = "mountmate:startup-disk"
+
   static func snapshot(
     disks: [PhysicalDisk], unverifiedDiskIDs: Set<String>, pinnedIDs: [String],
-    shares: ShareState, threshold: Double?
+    shares: ShareState, threshold: Double?, startupDisk: StartupDisk? = nil
   ) -> WidgetSnapshot {
     let items =
-      volumeItems(
+      (startupDisk.map { [startupDiskItem($0, threshold: threshold)] } ?? [])
+      + volumeItems(
         disks: disks, unverifiedDiskIDs: unverifiedDiskIDs, pinnedIDs: pinnedIDs,
         threshold: threshold)
       + shareItems(shares, threshold: threshold)
@@ -31,6 +46,19 @@ enum WidgetSnapshotRules {
     // no buttons, see `VolumeIntentPlanner.match`): list the first one only.
     var seen = Set<String>()
     return WidgetSnapshot(items: items.filter { seen.insert($0.id).inserted })
+  }
+
+  /// Listed first, as the menu lists internal disks first.
+  static func startupDiskItem(_ disk: StartupDisk, threshold: Double?) -> WidgetItem {
+    let usage = disk.usage.totalBytes > 0 ? disk.usage : nil
+    return WidgetItem(
+      kind: .volume, target: startupDiskTarget, name: disk.name, isMounted: true,
+      usedFraction: usage?.percentage, freeText: usage.map { ShareUsage.formatted($0.freeBytes) },
+      isAlmostFull: usage.flatMap { LowSpaceRules.warning(for: $0, threshold: threshold) } != nil,
+      canToggle: false, canEject: false, source: .startupDisk,
+      totalText: usage.map { ShareUsage.formatted($0.totalBytes) }, freeBytes: usage?.freeBytes,
+      typeText: disk.fileSystem,
+      canWarn: usage.flatMap { LowSpaceRules.warning(for: $0, threshold: 0) } != nil)
   }
 
   /// Whether `request` is a button the widget showed: an item of
@@ -78,15 +106,34 @@ enum WidgetSnapshotRules {
       let toggle = VolumeIntentPlanner.plan(reference, in: candidates, mount: !volume.isMounted)
       let eject = VolumeIntentPlanner.ejectPlan(
         reference, in: disks, unverifiedDiskIDs: unverifiedDiskIDs)
+      let used = volume.isMounted ? volume.usagePercentage : nil
       return WidgetItem(
         kind: .volume, target: reference.identifier, name: volume.name,
         isMounted: volume.isMounted,
-        usedFraction: volume.isMounted ? volume.usagePercentage : nil,
+        usedFraction: used,
         freeText: volume.isMounted ? volume.freeSpace : nil,
         isAlmostFull: LowSpaceRules.warning(for: volume, on: disk.type, threshold: threshold)
           != nil,
-        canToggle: toggle == .run(volume), canEject: eject == .run(disk))
+        canToggle: toggle == .run(volume), canEject: eject == .run(disk), source: .external,
+        totalText: volume.isMounted ? volume.totalSize : nil,
+        freeBytes: zip(volume.totalBytes, used).map { Int64(Double($0) * (1 - $1)) },
+        typeText: fileSystemName(of: volume),
+        pinRank: volume.compositeId.flatMap { pinRank[$0] },
+        canWarn: LowSpaceRules.warning(for: volume, on: disk.type, threshold: 0) != nil)
     }
+  }
+
+  /// The file system of a mounted volume as Disk Utility names it ("ExFAT"
+  /// for the kernel's "exfat"); other kernel names are kept. Unmounted: the
+  /// partition type diskutil reports, which can be vague ("Microsoft Basic
+  /// Data").
+  static func fileSystemName(of volume: Volume) -> String? {
+    guard let mounted = volume.mountedFileSystemType else { return volume.fileSystemType }
+    let names = [
+      "apfs": "APFS", "hfs": "Mac OS Extended", "exfat": "ExFAT", "msdos": "MS-DOS (FAT)",
+      "ntfs": "NTFS",
+    ]
+    return names[mounted.lowercased()] ?? mounted
   }
 
   /// Saved shares in their saved order, then shares connected in Finder. A
@@ -109,7 +156,18 @@ enum WidgetSnapshotRules {
         isAlmostFull: usage.flatMap {
           LowSpaceRules.warning(for: $0, isReadOnly: isReadOnly, threshold: threshold)
         } != nil,
-        canToggle: true, canEject: false)
+        canToggle: true, canEject: false, source: .network,
+        totalText: usage.map { ShareUsage.formatted($0.totalBytes) }, freeBytes: usage?.freeBytes,
+        typeText: share.shareProtocol.displayName, serverText: share.server,
+        canWarn: usage.flatMap {
+          LowSpaceRules.warning(for: $0, isReadOnly: isReadOnly, threshold: 0)
+        } != nil)
     }
   }
+}
+
+/// Both values, or nil.
+private func zip<A, B>(_ a: A?, _ b: B?) -> (A, B)? {
+  guard let a, let b else { return nil }
+  return (a, b)
 }

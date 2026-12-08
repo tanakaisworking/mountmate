@@ -3,11 +3,20 @@ import AppKit
 import Foundation
 import os
 
-/// One row of the widget: an external volume or a network share.
+/// One row of the widget: an external volume, a network share or the
+/// startup disk.
 struct WidgetItem: Codable, Hashable, Identifiable, Sendable {
   enum Kind: String, Codable, Sendable {
     case volume
     case share
+  }
+
+  /// Which group of the widget settings lists the item.
+  enum Source: String, Codable, Sendable {
+    /// External drives and disk images.
+    case external
+    case network
+    case startupDisk
   }
 
   let kind: Kind
@@ -26,7 +35,26 @@ struct WidgetItem: Codable, Hashable, Identifiable, Sendable {
   let canToggle: Bool
   let canEject: Bool
 
+  // Read by the widget settings. Optional, so a snapshot written by an
+  // earlier version still decodes.
+  var source: Source? = nil
+  /// Formatted total size ("2 TB") of a mounted volume or share.
+  var totalText: String? = nil
+  /// Free bytes of a mounted volume or share, for sorting.
+  var freeBytes: Int64? = nil
+  /// File system of a volume ("APFS", "ExFAT") or protocol of a share ("SMB").
+  var typeText: String? = nil
+  /// Server of a share, to tell apart shares with the same name.
+  var serverText: String? = nil
+  /// Position in the menu's pin list; nil when not pinned.
+  var pinRank: Int? = nil
+  /// Whether the low-space warning applies to it at all (mounted, writable,
+  /// size known, not muted; see `LowSpaceRules`), whatever the threshold.
+  var canWarn: Bool? = nil
+
   var id: String { "\(kind.rawValue):\(target)" }
+
+  var resolvedSource: Source { source ?? (kind == .share ? .network : .external) }
 }
 
 /// Everything the widget shows, in display order.

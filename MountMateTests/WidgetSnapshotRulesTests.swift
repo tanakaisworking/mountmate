@@ -146,6 +146,106 @@ final class WidgetSnapshotRulesTests: XCTestCase {
     XCTAssertEqual(items.map(\.isAlmostFull), [false])
   }
 
+  // MARK: - Widget settings
+
+  func testVolumeRowCarriesWhatTheSettingsCanShow() throws {
+    var full = volume(uuidA, name: "Backup", used: 0.75)
+    full.totalBytes = 400_000_000_000
+    let item = try XCTUnwrap(
+      volumeItems([disk("disk4", [full])], pinned: ["DISK-\(uuidA)"]).first)
+    XCTAssertEqual(item.resolvedSource, .external)
+    XCTAssertEqual(item.totalText, "100 GB")
+    XCTAssertEqual(item.freeBytes, 100_000_000_000)
+    XCTAssertEqual(item.typeText, "apfs")
+    XCTAssertEqual(item.pinRank, 0)
+    XCTAssertEqual(item.canWarn, true)
+  }
+
+  func testFileSystemNameOfAMountedVolumeIsTheKernelsOne() {
+    var drive = volume(uuidA, name: "Yotta")
+    XCTAssertEqual(WidgetSnapshotRules.fileSystemName(of: drive), "apfs")
+    drive.mountedFileSystemType = "exfat"
+    XCTAssertEqual(WidgetSnapshotRules.fileSystemName(of: drive), "ExFAT")
+    drive.mountedFileSystemType = "ufsd_NTFS"
+    XCTAssertEqual(WidgetSnapshotRules.fileSystemName(of: drive), "ufsd_NTFS")
+  }
+
+  /// Every protocol, a share that reports no size (webdavfs often says 0),
+  /// and names the widget must show as they are.
+  func testShareRowsOfEveryProtocol() {
+    let shares = [
+      NetworkShare(
+        name: "Public", server: "nas.local", sharePath: "public", username: "me",
+        shareProtocol: .smb),
+      NetworkShare(
+        name: "Public", server: "mini.local", sharePath: "public", username: "me",
+        shareProtocol: .smb),
+      NetworkShare(
+        name: "export", server: "10.0.0.2", sharePath: "/export", username: "",
+        shareProtocol: .nfs),
+      NetworkShare(
+        name: "共有フォルダ", server: "old.local", sharePath: "share", username: "me",
+        shareProtocol: .afp),
+      NetworkShare(
+        name: "A very long WebDAV share name that does not fit in a widget row",
+        server: "dav.example.com", sharePath: "remote.php/dav", username: "me",
+        shareProtocol: .webdav),
+    ]
+    let usage = ShareUsage(totalBytes: 1_000_000_000_000, freeBytes: 250_000_000_000)
+    let items = WidgetSnapshotRules.shareItems(
+      WidgetSnapshotRules.ShareState(
+        saved: shares, manual: [], mountedIDs: Set(shares.map(\.id)),
+        usage: [
+          shares[0].id: usage, shares[1].id: usage, shares[2].id: usage, shares[3].id: usage,
+          shares[4].id: ShareUsage(totalBytes: 0, freeBytes: 0),
+        ],
+        readOnlyIDs: [], mountPoints: [:]),
+      threshold: 0.9)
+    XCTAssertEqual(items.map(\.typeText), ["SMB", "SMB", "NFS", "AFP", "WebDAV"])
+    XCTAssertEqual(
+      items.map(\.serverText),
+      ["nas.local", "mini.local", "10.0.0.2", "old.local", "dav.example.com"])
+    XCTAssertEqual(Set(items.map(\.id)).count, 5)
+    XCTAssertEqual(items.map(\.name), shares.map(\.name))
+    XCTAssertEqual(items[0].freeBytes, 250_000_000_000)
+    XCTAssertEqual(items[0].usedFraction ?? 0, 0.75, accuracy: 0.001)
+    XCTAssertEqual(items[0].totalText, ShareUsage.formatted(1_000_000_000_000))
+    // No size: mounted, without usage, free space or a warning.
+    XCTAssertTrue(items[4].isMounted)
+    XCTAssertNil(items[4].usedFraction)
+    XCTAssertNil(items[4].freeText)
+    XCTAssertNil(items[4].freeBytes)
+    XCTAssertEqual(items[4].canWarn, false)
+    XCTAssertEqual(WidgetDisplayRules.repeatedNames(in: items), ["Public"])
+  }
+
+  func testStartupDiskComesFirstWithoutButtons() throws {
+    let snapshot = WidgetSnapshotRules.snapshot(
+      disks: [disk("disk4", [volume(uuidA, name: "Backup")])],
+      unverifiedDiskIDs: [], pinnedIDs: [],
+      shares: WidgetSnapshotRules.ShareState(
+        saved: [], manual: [], mountedIDs: [], usage: [:], readOnlyIDs: [], mountPoints: [:]),
+      threshold: 0.8,
+      startupDisk: WidgetSnapshotRules.StartupDisk(
+        name: "Macintosh HD", fileSystem: "APFS",
+        usage: ShareUsage(totalBytes: 500_000_000_000, freeBytes: 60_000_000_000)))
+    XCTAssertEqual(snapshot.items.map(\.name), ["Macintosh HD", "Backup"])
+    let startup = try XCTUnwrap(snapshot.items.first)
+    XCTAssertEqual(startup.resolvedSource, .startupDisk)
+    XCTAssertTrue(startup.isAlmostFull)
+    XCTAssertFalse(startup.canToggle)
+    XCTAssertFalse(startup.canEject)
+    XCTAssertEqual(startup.typeText, "APFS")
+    for action in [WidgetRequest.Action.mount, .unmount, .eject] {
+      XCTAssertFalse(
+        WidgetSnapshotRules.allows(
+          WidgetRequest(
+            kind: .volume, target: WidgetSnapshotRules.startupDiskTarget, action: action,
+            createdAt: Date()),
+          in: snapshot))
+    }
+  }
+
   /// The App Group in the code must be the one both entitlements files ask
   /// for, with the team the project signs with; else the app and the widget
   /// get no shared container and the widget stays empty.

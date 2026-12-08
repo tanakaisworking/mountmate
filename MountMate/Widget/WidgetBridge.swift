@@ -12,6 +12,8 @@ final class WidgetBridge {
 
   private var cancellables = Set<AnyCancellable>()
   private var lastSnapshot: WidgetSnapshot?
+  /// Kept when a later read times out, so the row does not blink away.
+  private var lastStartupDisk: WidgetSnapshotRules.StartupDisk?
 
   func start() {
     let drives = DriveManager.shared
@@ -69,7 +71,7 @@ final class WidgetBridge {
         saved: PersistenceManager.shared.networkShares, manual: network.manuallyConnectedShares,
         mountedIDs: network.mountedShareIDs, usage: network.usageByShareID,
         readOnlyIDs: network.readOnlyShareIDs, mountPoints: network.mountPointsByShareID),
-      threshold: LowSpaceRules.threshold())
+      threshold: LowSpaceRules.threshold(), startupDisk: readStartupDisk())
     guard snapshot != lastSnapshot else { return }
     guard let url = WidgetStore.snapshotURL else {
       WidgetStore.log.error("No App Group container: check the application-groups entitlement.")
@@ -85,6 +87,28 @@ final class WidgetBridge {
       WidgetStore.log.error(
         "Could not write the widget snapshot: \(error.localizedDescription, privacy: .private)")
     }
+  }
+
+  /// Name and free space of the startup disk. Local, so the read returns at
+  /// once; the last value read when it fails or shows the same, so a few
+  /// bytes written do not reload the widget.
+  private func readStartupDisk() -> WidgetSnapshotRules.StartupDisk? {
+    guard case .usage(let total, let free) = FileSystemUsage.read(atPath: "/", timeout: 1)
+    else { return lastStartupDisk }
+    if let last = lastStartupDisk, last.usage.totalBytes == total,
+      ShareUsage.formatted(last.usage.freeBytes) == ShareUsage.formatted(free)
+    {
+      return last
+    }
+    let root = URL(fileURLWithPath: "/")
+    let values = try? root.resourceValues(forKeys: [
+      .volumeLocalizedNameKey, .volumeLocalizedFormatDescriptionKey,
+    ])
+    lastStartupDisk = WidgetSnapshotRules.StartupDisk(
+      name: values?.volumeLocalizedName ?? "Macintosh HD",
+      fileSystem: values?.volumeLocalizedFormatDescription,
+      usage: ShareUsage(totalBytes: total, freeBytes: free))
+    return lastStartupDisk
   }
 
   /// Oldest first, each started after the previous one returned. Unmount

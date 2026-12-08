@@ -79,6 +79,7 @@
 		C0DE00000000000000000005 /* Exceptions for "MountMate" folder in "MountMateWidget" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"/Localized: Resources/Localizable.strings",
 				Views/Components/CircularProgressRing.swift,
 			);
 			target = C0DE00000000000000000010 /* MountMateWidget */;
