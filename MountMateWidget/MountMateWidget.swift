@@ -57,8 +57,8 @@ struct DrivesWidget: Widget {
   }
 }
 
-/// The app's own strings: the extension bundles none, and the app's
-/// translations sit next to it in MountMate.app.
+/// The app's own strings, read from MountMate.app. The extension carries a
+/// copy of Localizable.strings too, for the labels of Edit Widget.
 enum WidgetText {
   static let appBundle = Bundle(url: WidgetStore.appURL) ?? .main
 

@@ -363,4 +363,31 @@ final class LocalizationKeyParityTests: XCTestCase {
       Set(strings).subtracting(english.keys).sorted(), [],
       "App Intents strings missing from en Localizable.strings")
   }
+
+  /// Edit Widget shows the labels of `DrivesWidgetConfiguration` from the
+  /// extension's bundle: every label must be a key, and the project must
+  /// copy Localizable.strings into the extension. Percentages show as they are.
+  func testWidgetSettingsAreLocalizedInTheExtension() throws {
+    let root = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent()
+    let source = try String(
+      contentsOf: root.appendingPathComponent("Shared/DrivesWidgetConfiguration.swift"),
+      encoding: .utf8)
+    let labels =
+      Self.intentStrings(inSwift: source)
+      + Self.literals(
+        matching: #"TypeDisplayRepresentation\s*=\s*"# + Self.stringLiteral, in: source)
+      + Self.literals(matching: #"\.\w+:\s*"# + Self.stringLiteral, in: source)
+    let words = labels.filter { !$0.hasSuffix("%") }
+    XCTAssertTrue(words.contains("Least Free Space"))
+    let english = try XCTUnwrap(
+      NSDictionary(
+        contentsOf: root.appendingPathComponent("MountMate/Resources/en.lproj/Localizable.strings"))
+        as? [String: Any])
+    XCTAssertEqual(Set(words).subtracting(english.keys).sorted(), [])
+    let project = try String(
+      contentsOf: root.appendingPathComponent("MountMate.xcodeproj/project.pbxproj"),
+      encoding: .utf8)
+    XCTAssertTrue(project.contains(#""/Localized: Resources/Localizable.strings","#))
+  }
 }
