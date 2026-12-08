@@ -13,15 +13,16 @@ struct WidgetSettingsSection: View {
     let summary: String
   }
 
-  @State private var widgets: [PlacedWidget] = []
+  /// Nil until macOS has answered.
+  @State private var widgets: [PlacedWidget]?
 
   var body: some View {
     Section {
-      if widgets.isEmpty {
+      if widgets?.isEmpty == true {
         Text("No MountMate widget on the desktop.")
           .foregroundStyle(.secondary)
       }
-      ForEach(widgets) { widget in
+      ForEach(widgets ?? []) { widget in
         LabeledContent(widget.size) {
           Text(widget.summary)
             .foregroundStyle(.secondary)
@@ -37,6 +38,9 @@ struct WidgetSettingsSection: View {
       Label("Widgets", systemImage: "square.grid.2x2")
     }
     .onAppear(perform: refresh)
+    // A widget added or edited while Settings stays open.
+    .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification))
+    { _ in refresh() }
   }
 
   private func refresh() {
@@ -58,13 +62,20 @@ struct WidgetSettingsSection: View {
     }
   }
 
-  /// "All · External Drives, Network Shares · Least Free Space".
+  /// "All · External Drives, Network Shares · Least Free Space", or the
+  /// picked items' names for Selected.
   private static func summary(of info: WidgetInfo) -> String {
     guard #available(macOS 14.0, *),
       let configuration = info.widgetConfigurationIntent(of: DrivesWidgetConfiguration.self)
     else { return "" }
     var parts = [title(of: configuration.selection)]
-    if configuration.selection != .chosen {
+    if configuration.selection == .chosen {
+      let items = WidgetStore.readSnapshot()?.items ?? []
+      parts.append(
+        (configuration.chosen ?? []).map { entity in
+          items.first { $0.id == entity.id }?.name ?? entity.name
+        }.joined(separator: ", "))
+    } else {
       let groups = [
         (configuration.showsExternal, "External Drives"),
         (configuration.showsNetwork, "Network Shares"),

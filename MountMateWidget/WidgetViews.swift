@@ -27,13 +27,12 @@ struct DrivesListView: View {
   }
 
   var body: some View {
-    let items = entry.snapshot.map {
-      Array(WidgetDisplayRules.items(in: $0, options: entry.options).prefix(maxRows))
-    }
-    if let items, !items.isEmpty {
-      let repeatedNames = WidgetDisplayRules.repeatedNames(in: items)
+    let listed = entry.snapshot.map { WidgetDisplayRules.items(in: $0, options: entry.options) }
+    if let listed, !listed.isEmpty {
+      // From every listed item, so a name repeated below the last row still counts.
+      let repeatedNames = WidgetDisplayRules.repeatedNames(in: listed)
       VStack(alignment: .leading, spacing: family == .systemSmall ? 10 : 6) {
-        ForEach(items) { item in
+        ForEach(listed.prefix(maxRows)) { item in
           WidgetItemRow(
             item: item, options: entry.options, isCompact: family == .systemSmall,
             showsEject: family != .systemSmall && entry.options.showsEjectButtons,

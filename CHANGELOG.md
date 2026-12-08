@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - A desktop widget (small, medium and large, macOS 14 or later) shows the free space of your external drives and network shares, colors almost full ones, and mounts, unmounts or ejects them with a click. MountMate runs the buttons, and opens if it is not running.
+- Each widget has its own settings (right-click it, then Edit Widget): show all drives and shares, only pinned volumes, or the ones you pick; turn external drives, network shares and the startup disk on or off; sort by name, usage or free space; choose the values each row shows, the almost-full threshold and color, and the buttons. Settings lists the widgets on your desktop.
 
 ### Fixed
 
