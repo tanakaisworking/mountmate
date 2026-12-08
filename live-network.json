@@ -1,0 +1,112 @@
+{
+ "items": [
+  {
+   "target": "6F1C2B9E-0000-4000-8000-000000000001",
+   "canEject": false,
+   "typeText": "WebDAV",
+   "name": "保存済み WebDAV（未接続）",
+   "isMounted": false,
+   "source": "network",
+   "canToggle": true,
+   "serverText": "127.0.0.1:18099",
+   "isAlmostFull": false,
+   "canWarn": false,
+   "kind": "share"
+  },
+  {
+   "target": "6F1C2B9E-0000-4000-8000-000000000002",
+   "canEject": false,
+   "typeText": "SMB",
+   "name": "Saved SMB (offline)",
+   "isMounted": false,
+   "source": "network",
+   "canToggle": true,
+   "serverText": "127.0.0.1:18098",
+   "isAlmostFull": false,
+   "canWarn": false,
+   "kind": "share"
+  },
+  {
+   "target": "6F1C2B9E-0000-4000-8000-000000000003",
+   "canEject": false,
+   "typeText": "AFP",
+   "name": "Saved AFP (offline)",
+   "isMounted": false,
+   "source": "network",
+   "canToggle": true,
+   "serverText": "127.0.0.1:18097",
+   "isAlmostFull": false,
+   "canWarn": false,
+   "kind": "share"
+  },
+  {
+   "target": "/private/tmp/mm-live/mnt/MountMate widget check with a very long WebDAV share name",
+   "canEject": false,
+   "typeText": "WebDAV",
+   "name": "MountMate widget check with a very long WebDAV share name",
+   "isMounted": true,
+   "source": "network",
+   "canToggle": true,
+   "serverText": "127.0.0.1:18082",
+   "isAlmostFull": false,
+   "canWarn": false,
+   "kind": "share"
+  },
+  {
+   "target": "/private/tmp/mm-live/mnt/a/Public",
+   "canEject": false,
+   "typeText": "WebDAV",
+   "name": "Public",
+   "isMounted": true,
+   "source": "network",
+   "canToggle": true,
+   "serverText": "127.0.0.1:18083",
+   "isAlmostFull": false,
+   "canWarn": false,
+   "kind": "share"
+  },
+  {
+   "target": "/private/tmp/mm-live/mnt/b/Public",
+   "canEject": false,
+   "typeText": "WebDAV",
+   "name": "Public",
+   "isMounted": true,
+   "source": "network",
+   "canToggle": true,
+   "serverText": "127.0.0.1:18084",
+   "isAlmostFull": false,
+   "canWarn": false,
+   "kind": "share"
+  },
+  {
+   "target": "/private/tmp/mm-live/mnt/Hung",
+   "canEject": false,
+   "typeText": "WebDAV",
+   "name": "Hung",
+   "isMounted": true,
+   "source": "network",
+   "canToggle": true,
+   "serverText": "127.0.0.1:18085",
+   "isAlmostFull": false,
+   "canWarn": false,
+   "kind": "share"
+  },
+  {
+   "source": "network",
+   "isAlmostFull": false,
+   "name": "nfs-export",
+   "totalText": "494.38 GB",
+   "target": "/private/tmp/mm-live/mnt/nfs-export",
+   "freeBytes": 62148280320,
+   "freeText": "62.15 GB",
+   "typeText": "NFS",
+   "serverText": "127.0.0.1",
+   "canEject": false,
+   "isMounted": true,
+   "canToggle": true,
+   "usedFraction": 0.8742916835892152,
+   "kind": "share",
+   "canWarn": true
+  }
+ ]
+}
