@@ -733,6 +733,8 @@
 "Drive or Share" = "Диск або мережевий ресурс";
 "External Drives" = "Зовнішні диски";
 "Startup Disk" = "Завантажувальний диск";
+"Cloud Storage" = "Хмарні сховища";
+"Servers on This Network" = "Сервери в цій мережі";
 "Sort By" = "Сортування";
 "Menu Order" = "Як у меню";
 "Name" = "Назва";

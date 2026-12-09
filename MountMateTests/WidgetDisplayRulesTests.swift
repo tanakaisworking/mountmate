@@ -11,8 +11,11 @@ final class WidgetDisplayRulesTests: XCTestCase {
     _ name: String, source: WidgetItem.Source, used: Double? = nil, free: Int64? = nil,
     pinRank: Int? = nil, mounted: Bool = true, almostFull: Bool = false, canWarn: Bool = true
   ) -> WidgetItem {
-    WidgetItem(
-      kind: source == .network ? .share : .volume, target: name, name: name,
+    let kinds: [WidgetItem.Source: WidgetItem.Kind] = [
+      .network: .share, .cloud: .cloud, .nearbyServer: .server,
+    ]
+    return WidgetItem(
+      kind: kinds[source] ?? .volume, target: name, name: name,
       isMounted: mounted, usedFraction: used, freeText: nil, isAlmostFull: almostFull,
       canToggle: true, canEject: source == .external, source: source, freeBytes: free,
       pinRank: pinRank, canWarn: canWarn)
@@ -25,23 +28,41 @@ final class WidgetDisplayRulesTests: XCTestCase {
     item("Card", source: .external, mounted: false),
     item("NAS", source: .network, used: 0.5, free: 500),
     item("WebDAV", source: .network),
+    item("Drive", source: .cloud),
+    item("Server", source: .nearbyServer, mounted: false),
   ])
 
   private func names(_ options: WidgetDisplayOptions) -> [String] {
     WidgetDisplayRules.items(in: snapshot, options: options).map(\.name)
   }
 
-  func testDefaultListsExternalDrivesAndSharesInMenuOrder() {
-    XCTAssertEqual(names(WidgetDisplayOptions()), ["Backup", "photos", "Card", "NAS", "WebDAV"])
+  func testDefaultListsAllButTheStartupDiskInMenuOrder() {
+    XCTAssertEqual(
+      names(WidgetDisplayOptions()),
+      ["Backup", "photos", "Card", "NAS", "WebDAV", "Drive", "Server"])
   }
 
   func testGroupSwitches() {
     XCTAssertEqual(
       names(WidgetDisplayOptions(sources: [.network])), ["NAS", "WebDAV"])
+    XCTAssertEqual(names(WidgetDisplayOptions(sources: [.cloud])), ["Drive"])
+    XCTAssertEqual(names(WidgetDisplayOptions(sources: [.nearbyServer])), ["Server"])
     XCTAssertEqual(
       names(WidgetDisplayOptions(sources: [.startupDisk, .external])),
       ["Macintosh HD", "Backup", "photos", "Card"])
     XCTAssertEqual(names(WidgetDisplayOptions(sources: [])), [])
+  }
+
+  /// The app browses for servers only for a widget that can list them.
+  func testServersAreBrowsedOnlyForAWidgetThatCanListThem() {
+    XCTAssertTrue(WidgetDisplayRules.listsNearbyServers(.all, showsGroup: true))
+    XCTAssertFalse(WidgetDisplayRules.listsNearbyServers(.all, showsGroup: false))
+    XCTAssertFalse(WidgetDisplayRules.listsNearbyServers(.pinnedOnly, showsGroup: true))
+    XCTAssertTrue(
+      WidgetDisplayRules.listsNearbyServers(
+        .chosen(["volume:Backup", "server:smb/Office NAS"]), showsGroup: false))
+    XCTAssertFalse(
+      WidgetDisplayRules.listsNearbyServers(.chosen(["share:NAS", "cloud:/x"]), showsGroup: true))
   }
 
   /// Only volumes can be pinned in the menu, so shares never show here.
@@ -61,15 +82,16 @@ final class WidgetDisplayRulesTests: XCTestCase {
 
   func testSortByName() {
     XCTAssertEqual(
-      names(WidgetDisplayOptions(sortOrder: .name)), ["Backup", "Card", "NAS", "photos", "WebDAV"])
+      names(WidgetDisplayOptions(sortOrder: .name)),
+      ["Backup", "Card", "Drive", "NAS", "photos", "Server", "WebDAV"])
   }
 
-  /// Rows without usage (unmounted, or a share that reports no size) go last,
-  /// in menu order.
+  /// Rows without usage (unmounted, a share that reports no size, a cloud
+  /// folder, a server) go last, in menu order.
   func testSortByMostUsedPutsUnknownUsageLast() {
     XCTAssertEqual(
       names(WidgetDisplayOptions(sortOrder: .mostUsed)),
-      ["Backup", "NAS", "photos", "Card", "WebDAV"])
+      ["Backup", "NAS", "photos", "Card", "WebDAV", "Drive", "Server"])
   }
 
   func testSortByLeastFreeSpacePutsUnknownLast() {

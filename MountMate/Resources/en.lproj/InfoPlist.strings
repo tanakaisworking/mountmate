@@ -4,4 +4,4 @@
 */
 
 "NSRemovableVolumesUsageDescription" = "MountMate needs access to removable volumes like USB drives and SD cards to display their status and allow you to mount or unmount them.";
-"NSLocalNetworkUsageDescription" = "MountMate uses the local network to list the shared servers (SMB and NFS) that can be mounted.";
+"NSLocalNetworkUsageDescription" = "MountMate uses the local network to list the shared servers (SMB, NFS and AFP) that can be mounted.";

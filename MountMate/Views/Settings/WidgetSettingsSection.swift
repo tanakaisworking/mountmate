@@ -79,6 +79,8 @@ struct WidgetSettingsSection: View {
       let groups = [
         (configuration.showsExternal, "External Drives"),
         (configuration.showsNetwork, "Network Shares"),
+        (configuration.showsCloud, "Cloud Storage"),
+        (configuration.showsNearbyServers, "Servers on This Network"),
         (configuration.showsStartupDisk, "Startup Disk"),
       ]
       parts.append(

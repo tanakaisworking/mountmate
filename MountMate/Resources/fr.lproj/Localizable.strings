@@ -733,6 +733,8 @@
 "Drive or Share" = "Disque ou partage";
 "External Drives" = "Disques externes";
 "Startup Disk" = "Disque de démarrage";
+"Cloud Storage" = "Stockage cloud";
+"Servers on This Network" = "Serveurs sur ce réseau";
 "Sort By" = "Trier par";
 "Menu Order" = "Ordre du menu";
 "Name" = "Nom";

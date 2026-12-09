@@ -3,12 +3,17 @@ import AppKit
 import Foundation
 import os
 
-/// One row of the widget: an external volume, a network share or the
-/// startup disk.
+/// One row of the widget: an external volume, a network share, the startup
+/// disk, a cloud storage folder or a server found on the network.
 struct WidgetItem: Codable, Hashable, Identifiable, Sendable {
   enum Kind: String, Codable, Sendable {
     case volume
     case share
+    /// A folder in ~/Library/CloudStorage (Google Drive, OneDrive…). No buttons.
+    case cloud
+    /// A server announcing file sharing on the local network, not mounted.
+    /// Its Mount button opens the server in Finder.
+    case server
   }
 
   /// Which group of the widget settings lists the item.
@@ -17,11 +22,14 @@ struct WidgetItem: Codable, Hashable, Identifiable, Sendable {
     case external
     case network
     case startupDisk
+    case cloud
+    /// Servers found on the local network that have no saved or mounted share.
+    case nearbyServer
   }
 
   let kind: Kind
   /// What a button sends back: `VolumeIntentPlanner.Reference.identifier`
-  /// of a volume, the UUID of a share.
+  /// of a volume, the UUID of a share, `BrowsedShareService.id` of a server.
   let target: String
   let name: String
   let isMounted: Bool
@@ -94,6 +102,9 @@ enum WidgetStore {
   static let widgetKind = "MountMateWidget"
   /// Darwin notification the extension posts after writing a request.
   static let requestPosted = "com.hibachi.mountmate.widget.request"
+  /// Darwin notification the extension posts when it draws a widget, so the
+  /// app reads the widget settings again (a group switched on or off).
+  static let widgetDrawn = "com.hibachi.mountmate.widget.drawn"
 
   static let log = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.hibachi.mountmate", category: "widget")

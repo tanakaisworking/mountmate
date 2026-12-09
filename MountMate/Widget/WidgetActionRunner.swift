@@ -75,6 +75,12 @@ enum WidgetActionRunner {
       }
       guard let error = await IntentActions.unmount(share: share) else { return nil }
       return IntentMessages.shareUnmountFailure(name: share.name, reason: error)
+    case (.server, .mount):
+      return WidgetBridge.shared.openServer(target: request.target)
+    case (.server, _), (.cloud, _):
+      // The widget offers only Mount for a server, and no button for a
+      // cloud folder.
+      return nil
     }
   }
 

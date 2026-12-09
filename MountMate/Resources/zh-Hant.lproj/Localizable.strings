@@ -733,6 +733,8 @@
 "Drive or Share" = "磁碟或共享";
 "External Drives" = "外接磁碟";
 "Startup Disk" = "啟動磁碟";
+"Cloud Storage" = "雲端儲存空間";
+"Servers on This Network" = "此網路上的伺服器";
 "Sort By" = "排序方式";
 "Menu Order" = "選單順序";
 "Name" = "名稱";

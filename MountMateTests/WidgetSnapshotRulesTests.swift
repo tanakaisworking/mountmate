@@ -279,6 +279,171 @@ final class WidgetSnapshotRulesTests: XCTestCase {
     }
   }
 
+  // MARK: - Cloud storage and servers on the network
+
+  func testCloudFolderIsNamedAfterItsAppAndKeepsTheAccount() {
+    func split(_ folder: String) -> [String?] {
+      let result = WidgetSnapshotRules.cloudNameAndAccount(folderName: folder)
+      return [result.name, result.account]
+    }
+    XCTAssertEqual(split("GoogleDrive-name@example.com"), ["Google Drive", "name@example.com"])
+    XCTAssertEqual(split("OneDrive-Personal"), ["OneDrive", "Personal"])
+    XCTAssertEqual(split("Box-Team-Folder"), ["Box", "Team-Folder"])
+    XCTAssertEqual(split("Dropbox"), ["Dropbox", nil])
+  }
+
+  /// A File Provider folder reports no size of its own: no ring, no free
+  /// space, no warning, no button. A folder that is its own mount point
+  /// shows the size its file system reports.
+  func testCloudRowsShowUsageOnlyWhenTheFolderReportsIt() throws {
+    let snapshot = WidgetSnapshotRules.snapshot(
+      disks: [], unverifiedDiskIDs: [], pinnedIDs: [],
+      shares: WidgetSnapshotRules.ShareState(
+        saved: [], manual: [], mountedIDs: [], usage: [:], readOnlyIDs: [], mountPoints: [:]),
+      threshold: 0.9,
+      cloudFolders: [
+        .init(folderName: "GoogleDrive-a@example.com", path: "/cloud/a", usage: nil),
+        .init(
+          folderName: "Mounted-b", path: "/cloud/b",
+          usage: ShareUsage(totalBytes: 100_000_000_000, freeBytes: 4_000_000_000)),
+        .init(
+          folderName: "Zero", path: "/cloud/c", usage: ShareUsage(totalBytes: 0, freeBytes: 0)),
+      ])
+    XCTAssertEqual(snapshot.items.map(\.name), ["Google Drive", "Mounted", "Zero"])
+    XCTAssertEqual(
+      snapshot.items.map(\.id), ["cloud:/cloud/a", "cloud:/cloud/b", "cloud:/cloud/c"])
+    XCTAssertEqual(Set(snapshot.items.map(\.resolvedSource)), [.cloud])
+    XCTAssertEqual(snapshot.items.map(\.isMounted), [true, true, true])
+    XCTAssertEqual(snapshot.items.map(\.serverText), ["a@example.com", "b", nil])
+    XCTAssertNil(snapshot.items[0].usedFraction)
+    XCTAssertNil(snapshot.items[0].freeText)
+    XCTAssertEqual(snapshot.items[0].canWarn, false)
+    XCTAssertEqual(snapshot.items[1].usedFraction ?? 0, 0.96, accuracy: 0.001)
+    XCTAssertEqual(snapshot.items[1].freeText, ShareUsage.formatted(4_000_000_000))
+    XCTAssertTrue(snapshot.items[1].isAlmostFull)
+    XCTAssertNil(snapshot.items[2].usedFraction)
+    for item in snapshot.items {
+      XCTAssertFalse(item.canToggle)
+      XCTAssertFalse(item.canEject)
+      for action in [WidgetRequest.Action.mount, .unmount, .eject] {
+        XCTAssertFalse(
+          WidgetSnapshotRules.allows(
+            WidgetRequest(kind: .cloud, target: item.target, action: action, createdAt: Date()),
+            in: snapshot))
+      }
+    }
+  }
+
+  private func service(
+    _ name: String, host: String, _ shareProtocol: ShareProtocol, port: Int? = nil
+  ) -> BrowsedShareService {
+    BrowsedShareService(host: host, port: port, shareProtocol: shareProtocol, displayName: name)
+  }
+
+  /// One row per server (SMB first, then NFS, then AFP), sorted by name,
+  /// without this Mac and servers that already have a share row.
+  func testServerRowsListEachUnknownServerOnce() {
+    let saved = NetworkShare(
+      name: "Data", server: "Saved-Server.local.", sharePath: "data", username: "me")
+    let finder = NetworkShare(name: "X", server: "finder-pc:445", sharePath: "x", username: "")
+    let items = WidgetSnapshotRules.serverItems(
+      [
+        service("Storage", host: "storage.local", .afp),
+        service("Storage", host: "storage.local", .smb),
+        service("Archive", host: "archive.local", .nfs),
+        service("Archive", host: "archive.local", .afp),
+        // Resolved to another host name than its NFS service so far.
+        service("Archive", host: "archive-1234.local", .afp),
+        service("Old Box", host: "old-box.local", .afp),
+        service("Saved", host: "saved-server.local", .smb),
+        service("Finder PC", host: "finder-pc.local", .smb),
+        service("This Mac", host: "this-mac.local", .smb),
+        service("Other", host: "other.local", .smb, port: 1445),
+      ],
+      shares: WidgetSnapshotRules.ShareState(
+        saved: [saved], manual: [finder], mountedIDs: [], usage: [:], readOnlyIDs: [],
+        mountPoints: [:]),
+      localHosts: ["This-Mac"])
+    XCTAssertEqual(items.map(\.name), ["Archive", "Old Box", "Other", "Storage"])
+    XCTAssertEqual(items.map(\.typeText), ["NFS", "AFP", "SMB", "SMB"])
+    XCTAssertEqual(
+      items.map(\.serverText),
+      ["archive.local", "old-box.local", "other.local:1445", "storage.local"])
+    XCTAssertEqual(items.map(\.target), ["nfs/Archive", "afp/Old Box", "smb/Other", "smb/Storage"])
+    XCTAssertEqual(Set(items.map(\.resolvedSource)), [.nearbyServer])
+    XCTAssertEqual(Set(items.map(\.isMounted)), [false])
+    // Mount opens the server in Finder, which only lists SMB shares.
+    XCTAssertEqual(items.map(\.canToggle), [false, false, true, true])
+    XCTAssertEqual(Set(items.map(\.canEject)), [false])
+
+    let snapshot = WidgetSnapshot(items: items)
+    func request(_ action: WidgetRequest.Action, _ target: String = "smb/Storage")
+      -> WidgetRequest
+    {
+      WidgetRequest(kind: .server, target: target, action: action, createdAt: Date())
+    }
+    XCTAssertTrue(WidgetSnapshotRules.allows(request(.mount), in: snapshot))
+    XCTAssertFalse(WidgetSnapshotRules.allows(request(.unmount), in: snapshot))
+    XCTAssertFalse(WidgetSnapshotRules.allows(request(.eject), in: snapshot))
+    XCTAssertFalse(WidgetSnapshotRules.allows(request(.mount, "nfs/Archive"), in: snapshot))
+  }
+
+  /// The row stays the same row while the host it resolves to is filled in.
+  func testServerTargetIgnoresTheResolvedHost() {
+    XCTAssertEqual(
+      WidgetSnapshotRules.serverTarget(service("Office NAS", host: "office-nas.local", .smb)),
+      WidgetSnapshotRules.serverTarget(service("Office NAS", host: "nas-1234.local", .smb)))
+  }
+
+  /// Built from the row the widget showed, so a press that launched the app
+  /// works before browsing found the server again.
+  func testServerOpensInFinderByTheAddressOfItsRow() {
+    func url(_ services: [BrowsedShareService]) -> [String?] {
+      WidgetSnapshotRules.serverItems(
+        services,
+        shares: WidgetSnapshotRules.ShareState(
+          saved: [], manual: [], mountedIDs: [], usage: [:], readOnlyIDs: [], mountPoints: [:]),
+        localHosts: []
+      ).map { WidgetSnapshotRules.connectURL(forServer: $0)?.absoluteString }
+    }
+    XCTAssertEqual(
+      url([
+        service("A", host: "office-nas.local", .smb),
+        service("B", host: "nas.local", .smb, port: 1445),
+      ]), ["smb://office-nas.local/", "smb://nas.local:1445/"])
+    func row(target: String, address: String?, kind: WidgetItem.Kind = .server) -> WidgetItem {
+      WidgetItem(
+        kind: kind, target: target, name: "X", isMounted: false, usedFraction: nil,
+        freeText: nil, isAlmostFull: false, canToggle: true, canEject: false,
+        serverText: address)
+    }
+    // Not a server row, unknown protocol, no address, or more than a host and port.
+    for item in [
+      row(target: "smb/X", address: "nas.local", kind: .share),
+      row(target: "ftp/X", address: "nas.local"),
+      row(target: "smb/X", address: nil),
+      row(target: "smb/X", address: ""),
+      row(target: "smb/X", address: "me@nas.local"),
+      row(target: "smb/X", address: "nas.local/share"),
+    ] {
+      XCTAssertNil(WidgetSnapshotRules.connectURL(forServer: item), item.serverText ?? "nil")
+    }
+  }
+
+  func testCloudAndServerRowsComeAfterTheShares() {
+    let share = NetworkShare(name: "Share", server: "nas.local", sharePath: "s", username: "me")
+    let snapshot = WidgetSnapshotRules.snapshot(
+      disks: [disk("disk4", [volume(uuidA, name: "Backup")])], unverifiedDiskIDs: [],
+      pinnedIDs: [],
+      shares: WidgetSnapshotRules.ShareState(
+        saved: [share], manual: [], mountedIDs: [], usage: [:], readOnlyIDs: [],
+        mountPoints: [:]),
+      threshold: 0.9,
+      cloudFolders: [.init(folderName: "Dropbox", path: "/cloud/Dropbox", usage: nil)],
+      servers: [service("Server", host: "server.local", .smb)])
+    XCTAssertEqual(snapshot.items.map(\.name), ["Backup", "Share", "Dropbox", "Server"])
+  }
+
   // MARK: - Requests
 
   func testOnlyButtonsTheWidgetShowedAreRun() {

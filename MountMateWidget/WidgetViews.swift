@@ -115,6 +115,8 @@ struct WidgetItemRow: View {
     case .external: return "externaldrive"
     case .network: return "server.rack"
     case .startupDisk: return "internaldrive"
+    case .cloud: return "cloud"
+    case .nearbyServer: return "network"
     }
   }
 
