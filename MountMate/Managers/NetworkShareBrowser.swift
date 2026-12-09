@@ -3,9 +3,10 @@
 import Foundation
 import Network
 
-/// Browses the local network for SMB and NFS share services with NWBrowser
-/// (the types in `NetworkServiceResolver.browsedTypes`, which Info.plist's
-/// `NSBonjourServices` lists) and resolves each service found to the host
+/// Browses the local network for share services with NWBrowser (by default
+/// the SMB and NFS types in `NetworkServiceResolver.browsedTypes`; every
+/// type must be listed in Info.plist's `NSBonjourServices`) and resolves
+/// each service found to the host
 /// name it announces (`BonjourServiceLookup`), since a service name such as
 /// "My NAS" is not an address. Publishes the services and the state
 /// the picker shows: browsing, done, or failed — local-network permission
@@ -34,14 +35,19 @@ final class NetworkShareBrowser: ObservableObject {
   private let queue = DispatchQueue(label: "com.homielab.mountmate.browse")
   private let foundGracePeriod: TimeInterval
   private let browsesNetwork: Bool
+  private let types: [String]
   private let resolveTimeout: TimeInterval = 5
 
   /// `browsesNetwork: false` starts a session without NWBrowsers or lookups,
   /// so tests can feed results through `handle(results:type:)` and
   /// `handle(resolved:for:)`.
-  init(foundGracePeriod: TimeInterval = 6, browsesNetwork: Bool = true) {
+  init(
+    foundGracePeriod: TimeInterval = 6, browsesNetwork: Bool = true,
+    types: [String] = NetworkServiceResolver.browsedTypes
+  ) {
     self.foundGracePeriod = foundGracePeriod
     self.browsesNetwork = browsesNetwork
+    self.types = types
   }
 
   /// Starts browsing (once). Call on the main thread; updates publish on main.
@@ -56,7 +62,7 @@ final class NetworkShareBrowser: ObservableObject {
     failed = false
     isBrowsing = true
     if browsesNetwork {
-      for type in NetworkServiceResolver.browsedTypes {
+      for type in types {
         browsers.append(makeBrowser(type: type, session: current))
       }
     }

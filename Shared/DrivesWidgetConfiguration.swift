@@ -15,6 +15,8 @@ struct DrivesWidgetConfiguration: WidgetConfigurationIntent {
   @Parameter(title: "Drives and Shares") var chosen: [WidgetItemEntity]?
   @Parameter(title: "External Drives", default: true) var showsExternal: Bool
   @Parameter(title: "Network Shares", default: true) var showsNetwork: Bool
+  @Parameter(title: "Cloud Storage", default: true) var showsCloud: Bool
+  @Parameter(title: "Servers on This Network", default: true) var showsNearbyServers: Bool
   @Parameter(title: "Startup Disk", default: false) var showsStartupDisk: Bool
   @Parameter(title: "Sort By", default: .menu) var sortOrder: WidgetSortChoice
   @Parameter(title: "Usage", default: true) var showsUsage: Bool
@@ -49,6 +51,8 @@ struct DrivesWidgetConfiguration: WidgetConfigurationIntent {
         \.$selection
         \.$showsExternal
         \.$showsNetwork
+        \.$showsCloud
+        \.$showsNearbyServers
         \.$showsStartupDisk
         \.$sortOrder
         \.$showsUsage
@@ -65,10 +69,18 @@ struct DrivesWidgetConfiguration: WidgetConfigurationIntent {
 
   init() {}
 
+  /// See `WidgetDisplayRules.listsNearbyServers`.
+  var listsNearbyServers: Bool {
+    WidgetDisplayRules.listsNearbyServers(
+      selection.selection(chosen: chosen ?? []), showsGroup: showsNearbyServers)
+  }
+
   var options: WidgetDisplayOptions {
     var sources = Set<WidgetItem.Source>()
     if showsExternal { sources.insert(.external) }
     if showsNetwork { sources.insert(.network) }
+    if showsCloud { sources.insert(.cloud) }
+    if showsNearbyServers { sources.insert(.nearbyServer) }
     if showsStartupDisk { sources.insert(.startupDisk) }
     return WidgetDisplayOptions(
       selection: selection.selection(chosen: chosen ?? []), sources: sources,

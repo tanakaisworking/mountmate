@@ -53,6 +53,9 @@ struct ResolvedServiceAddress: Equatable, Sendable {
 enum NetworkServiceResolver {
   /// The Bonjour service types the browser looks for.
   static let browsedTypes = ["_smb._tcp", "_nfs._tcp"]
+  /// What the widget lists as servers on the network: AFP too, since many
+  /// NAS still announce it.
+  static let widgetBrowsedTypes = browsedTypes + ["_afpovertcp._tcp"]
 
   /// Converts discovered services into pickable entries. The host is the
   /// host name the service resolved to (`resolved`) or, until then or when
@@ -93,12 +96,14 @@ enum NetworkServiceResolver {
     return result
   }
 
-  /// "_smb._tcp" → .smb, "_nfs._tcp." → .nfs; anything else (AFP, printer
-  /// types, …) is not a share MountMate can mount from the browse list.
+  /// "_smb._tcp" → .smb, "_nfs._tcp." → .nfs, "_afpovertcp._tcp" → .afp
+  /// (browsed for the widget only); anything else (printer types, …) is not
+  /// a share service.
   static func shareProtocol(for type: String) -> ShareProtocol? {
     let lowered = type.lowercased()
     if lowered.contains("_smb") { return .smb }
     if lowered.contains("_nfs") { return .nfs }
+    if lowered.contains("_afpovertcp") { return .afp }
     return nil
   }
 

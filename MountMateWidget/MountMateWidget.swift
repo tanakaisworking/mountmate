@@ -32,6 +32,11 @@ struct DrivesProvider: AppIntentTimelineProvider {
   func timeline(for configuration: DrivesWidgetConfiguration, in context: Context) async
     -> Timeline<DrivesEntry>
   {
+    // The app browses for servers only while a widget lists them, and this
+    // runs after a widget's settings changed.
+    CFNotificationCenterPostNotification(
+      CFNotificationCenterGetDarwinNotifyCenter(),
+      CFNotificationName(WidgetStore.widgetDrawn as CFString), nil, nil, true)
     let entry = DrivesEntry(
       date: Date(), snapshot: WidgetStore.readSnapshot(), options: configuration.options)
     return Timeline(entries: [entry], policy: .never)

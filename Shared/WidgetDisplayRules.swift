@@ -36,7 +36,7 @@ struct WidgetDisplayOptions: Equatable, Sendable {
 
   var selection: Selection = .all
   /// Groups listed by `.all` and `.pinnedOnly`.
-  var sources: Set<WidgetItem.Source> = [.external, .network]
+  var sources: Set<WidgetItem.Source> = [.external, .network, .cloud, .nearbyServer]
   var sortOrder: SortOrder = .menu
   var showsUsage = true
   var showsFreeSpace = true
@@ -121,5 +121,19 @@ enum WidgetDisplayRules {
   static func repeatedNames(in items: [WidgetItem]) -> Set<String> {
     var seen = Set<String>()
     return Set(items.map(\.name).filter { !seen.insert($0).inserted })
+  }
+
+  /// Whether a widget can list servers found on the network, so the app
+  /// browses for them: with All and the group on, or with a server picked
+  /// one by one. Pinned Only lists none (servers cannot be pinned).
+  static func listsNearbyServers(
+    _ selection: WidgetDisplayOptions.Selection, showsGroup: Bool
+  ) -> Bool {
+    switch selection {
+    case .all: return showsGroup
+    case .pinnedOnly: return false
+    case .chosen(let ids):
+      return ids.contains { $0.hasPrefix("\(WidgetItem.Kind.server.rawValue):") }
+    }
   }
 }

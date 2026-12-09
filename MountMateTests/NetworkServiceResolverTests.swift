@@ -16,8 +16,19 @@ final class NetworkServiceResolverTests: XCTestCase {
     XCTAssertEqual(NetworkServiceResolver.shareProtocol(for: "_nfs._tcp."), .nfs)
     XCTAssertEqual(NetworkServiceResolver.shareProtocol(for: "_SMB._TCP"), .smb)
     XCTAssertNil(NetworkServiceResolver.shareProtocol(for: "_afp._tcp"))
+    XCTAssertEqual(NetworkServiceResolver.shareProtocol(for: "_afpovertcp._tcp"), .afp)
     XCTAssertNil(NetworkServiceResolver.shareProtocol(for: "_ipp._tcp"))
     XCTAssertNil(NetworkServiceResolver.shareProtocol(for: "junk"))
+  }
+
+  /// NWBrowser returns nothing for a type Info.plist does not list.
+  func testEveryBrowsedTypeIsListedInInfoPlist() throws {
+    let infoPlist = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().appendingPathComponent("MountMate/Info.plist")
+    let plist = try XCTUnwrap(NSDictionary(contentsOf: infoPlist) as? [String: Any])
+    let listed = Set(try XCTUnwrap(plist["NSBonjourServices"] as? [String]))
+    XCTAssertTrue(listed.isSuperset(of: NetworkServiceResolver.widgetBrowsedTypes))
+    XCTAssertTrue(listed.isSuperset(of: NetworkServiceResolver.browsedTypes))
   }
 
   func testBrowsedTypesAreTheShareTypes() {

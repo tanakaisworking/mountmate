@@ -4,4 +4,4 @@
 */
 
 "NSRemovableVolumesUsageDescription" = "MountMate нужен доступ к съёмным томам, таким как USB-накопители и SD-карты, чтобы показывать их состояние и позволять монтировать или отмонтировать их.";
-"NSLocalNetworkUsageDescription" = "MountMate использует локальную сеть, чтобы показать список общих серверов (SMB и NFS), которые можно смонтировать.";
+"NSLocalNetworkUsageDescription" = "MountMate использует локальную сеть, чтобы показать список общих серверов (SMB, NFS и AFP), которые можно смонтировать.";
